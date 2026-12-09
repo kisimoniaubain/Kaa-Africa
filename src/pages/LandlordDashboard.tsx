@@ -1,0 +1,76 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { authHeaders, currentUser, type HomeloUser } from '../lib/session'
+
+export function LandlordDashboard({user=currentUser()}: {user:HomeloUser|null}) {
+  const [properties,setProperties]=useState<Array<{id:string,name:string,address:string,area:string,unit_count:number}>>([])
+  const [propertyName,setPropertyName]=useState('')
+  const [propertyAddress,setPropertyAddress]=useState('')
+  const [area,setArea]=useState('')
+  const [propertyType,setPropertyType]=useState('Apartment')
+  const [selectedProperty,setSelectedProperty]=useState('')
+  const [unitCode,setUnitCode]=useState('')
+  const [unitType,setUnitType]=useState('1 Bedroom')
+  const [rent,setRent]=useState('')
+  const [deposit,setDeposit]=useState('')
+  const [notice,setNotice]=useState('')
+  const [error,setError]=useState('')
+  const [loading,setLoading]=useState(true)
+  async function loadProperties() {
+    if(!localStorage.getItem('homelo.token')) return
+    try {
+      const response=await fetch('/api/my/properties',{headers:authHeaders()})
+      const data=await response.json()
+      if(!response.ok) throw new Error(data.error??'Could not load properties')
+      setProperties(data)
+    } catch(requestError) {
+      setError(requestError instanceof Error?requestError.message:'Could not load properties')
+    } finally {setLoading(false)}
+  }
+  useEffect(()=>{void loadProperties()},[])
+  async function createProperty(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();setError('');setNotice('')
+    try {
+      const response=await fetch('/api/properties',{method:'POST',headers:authHeaders(),body:JSON.stringify({name:propertyName,address:propertyAddress,area,propertyType})})
+      const data=await response.json()
+      if(!response.ok) throw new Error(data.error??'Could not create property')
+      setPropertyName('');setPropertyAddress('');setArea('')
+      setNotice('Property created. Add your first unit below.')
+      await loadProperties()
+      setSelectedProperty(data.id)
+    } catch(requestError) {setError(requestError instanceof Error?requestError.message:'Could not create property')}
+  }
+  async function createUnit(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();setError('');setNotice('')
+    try {
+      const response=await fetch(`/api/properties/${selectedProperty}/units`,{method:'POST',headers:authHeaders(),body:JSON.stringify({unitCode,unitType,monthlyRent:Number(rent),depositAmount:Number(deposit),serviceFee:0})})
+      const data=await response.json()
+      if(!response.ok) throw new Error(data.error??'Could not add unit')
+      setUnitCode('');setNotice(`Unit ${data.unit_code} added.`);await loadProperties()
+    } catch(requestError) {setError(requestError instanceof Error?requestError.message:'Could not add unit')}
+  }
+  return (
+    <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <p className="text-sm font-bold text-[#008f83]">LANDLORD DASHBOARD</p><h1 className="mt-2 text-4xl font-black text-[#007f79]">Welcome, {user?.fullName??'Landlord'}</h1>
+      <p className="mt-2 text-[#748076]">Manage your rental properties and units from your landlord account.</p>
+      {notice&&<p role="status" className="mt-5 rounded-xl bg-[#e5f6f5] p-4 text-sm font-bold text-[#006b63]">{notice}</p>}
+      {error&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <form onSubmit={createProperty} className="rounded-3xl border border-[#cce5e3] bg-white p-6">
+          <h2 className="mb-5 text-xl font-black">Register a rental property</h2>
+          <label className="mb-4 block text-sm font-bold">Property name<input required value={propertyName} onChange={e=>setPropertyName(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
+          <label className="mb-4 block text-sm font-bold">Street address<input required value={propertyAddress} onChange={e=>setPropertyAddress(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Area / city<input required value={area} onChange={e=>setArea(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Property type<select value={propertyType} onChange={e=>setPropertyType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Apartment</option><option>House</option><option>Condo</option><option>Other</option></select></label></div>
+          <button className="mt-5 rounded-xl bg-[#007f79] px-5 py-3 font-bold text-white">Register property</button>
+        </form>
+        <form onSubmit={createUnit} className="rounded-3xl border border-[#cce5e3] bg-white p-6">
+          <h2 className="mb-5 text-xl font-black">Add a rental unit</h2>
+          <label className="mb-4 block text-sm font-bold">Property<select required value={selectedProperty} onChange={e=>setSelectedProperty(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option value="">Choose your property</option>{properties.map(property=><option key={property.id} value={property.id}>{property.name}  -  {property.area}</option>)}</select></label>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Unit code<input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Unit type<select value={unitType} onChange={e=>setUnitType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Studio</option><option>1 Bedroom</option><option>2 Bedroom</option><option>3 Bedroom</option><option>Other</option></select></label></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Monthly rent (KES)<input required type="number" min="1" value={rent} onChange={e=>setRent(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Deposit (KES)<input required type="number" min="0" value={deposit} onChange={e=>setDeposit(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label></div>
+          <button disabled={!properties.length} className="mt-5 rounded-xl bg-[#007f79] px-5 py-3 font-bold text-white disabled:opacity-50">Add unit</button>
+        </form>
+      </div>
+      <section className="mt-8 rounded-3xl border border-[#cce5e3] bg-white p-6"><h2 className="text-xl font-black">Your properties</h2>{loading?<p className="mt-4 text-sm text-[#748076]">Loading properties...</p>:properties.length?properties.map(property=><div key={property.id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4"><div><b>{property.name}</b><p className="text-sm text-[#748076]">{property.address}, {property.area}</p></div><span className="rounded-full bg-[#e5f6f5] px-3 py-2 text-sm font-bold">{property.unit_count} units</span></div>):<p className="mt-4 text-sm text-[#748076]">No properties yet. Register your first rental property above.</p>}</section>
+    </main>
+  )
+}
