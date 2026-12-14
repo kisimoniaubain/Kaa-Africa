@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import logoVideo from '../assets/logo vid.mp4'
 
 export function Preloader() {
   const [visible, setVisible] = useState(() => {
+    if (Capacitor.isNativePlatform()) return true
     if (sessionStorage.getItem('homelo.preloader-shown')) return false
     sessionStorage.setItem('homelo.preloader-shown', 'true')
     return true

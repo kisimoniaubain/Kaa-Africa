@@ -54,6 +54,8 @@ The Node service serves the built website at `/` and the API under `/api`.
 ## Android app
 
 The Android app uses Capacitor to package the React client and connects to the deployed API at `VITE_API_URL`.
+Its launcher icon and native launch screen use the site favicon; the in-app startup overlay plays the existing logo video.
+The current debug APK is available at `/downloads/kaa-africa.apk` on the deployed website.
 
 1. Set `VITE_API_URL` in `.env.production` to the public API base URL, ending in `/api`.
 2. Deploy the server changes so it allows requests from Capacitor's Android WebView origin (`https://localhost`).
