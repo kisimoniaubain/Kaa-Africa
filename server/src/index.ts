@@ -1,13 +1,25 @@
 import 'dotenv/config'
 import express from 'express'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { api } from './routes/api.js'
 import { getJwtSecret } from './middleware/auth.js'
 import { pool } from './db/pool.js'
 
 getJwtSecret()
 const app = express()
+const frontendDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist')
 app.use(express.json({ limit: '2mb' }))
 app.use('/api', api)
+app.use(express.static(frontendDist))
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/')) {
+    return next()
+  }
+  res.sendFile(path.join(frontendDist, 'index.html'), (error) => {
+    if (error) next(error)
+  })
+})
 
 const port = Number(process.env.PORT ?? 4000)
 

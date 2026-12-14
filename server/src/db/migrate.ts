@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { pool } from './pool.js'
 
-const migrationDir = path.resolve(process.cwd(), 'server/src/migrations')
+const migrationDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../migrations')
 
 export async function migrate() {
   const files = (await fs.readdir(migrationDir)).filter((file) => file.endsWith('.sql')).sort()

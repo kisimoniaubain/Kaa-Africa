@@ -41,3 +41,12 @@ The API and worker require the PostgreSQL schema to be applied before startup. L
 
 The local database values in Compose are development-only. Replace them and all placeholder secrets before deploying.
 Welcome emails are queued during registration and sent by the API when SMTP is configured. Failed deliveries are retried by the worker.
+
+## Single-service Render deployment
+
+- Set the service root directory to the project root.
+- Use `npm install && npm run build` as the build command and `npm start` as the start command.
+- Connect a Render PostgreSQL database and set `DATABASE_URL` to its internal connection URL. Set `JWT_SECRET` and any optional SMTP or payment settings in the service environment.
+- Apply the database schema with `npm run db:migrate` before using the app.
+
+The Node service serves the built website at `/` and the API under `/api`.
