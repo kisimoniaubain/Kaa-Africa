@@ -47,6 +47,6 @@ Welcome emails are queued during registration and sent by the API when SMTP is c
 - Set the service root directory to the project root.
 - Use `npm install && npm run build` as the build command and `npm start` as the start command.
 - Connect a Render PostgreSQL database and set `DATABASE_URL` to its internal connection URL. Set `JWT_SECRET` and any optional SMTP or payment settings in the service environment.
-- Apply the database schema with `npm run db:migrate` before using the app.
+- The `npm start` command applies pending migrations before starting the service.
 
 The Node service serves the built website at `/` and the API under `/api`.
