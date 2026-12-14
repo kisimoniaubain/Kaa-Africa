@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, BedDouble, CheckCircle2, KeyRound, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { listings } from '../data/marketplace'
 import { ListingCard } from '../components/ListingCard'
+import { StyledDropdown } from '../components/StyledDropdown'
 
 const neighborhoods = [
   {
@@ -89,26 +90,36 @@ export function HomePage() {
                   <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Area, landmark or city" className="w-full min-w-0 bg-transparent text-sm text-[#12243F] outline-none placeholder:text-[#64748B]" />
                 </span>
               </label>
-              <label className="min-w-0 px-1">
-                <span className="mb-1 block text-xs font-normal text-[#475569]">Bedrooms</span>
-                <select value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} className="h-12 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 text-sm text-[#12243F] outline-none focus:border-[#0B3E8C] focus:ring-2 focus:ring-[#0B3E8C]/15">
-                  <option value="">Any bedrooms</option>
-                  <option value="Studio">Studio</option>
-                  <option value="1 Bedroom">1 bedroom</option>
-                  <option value="2 Bedroom">2 bedrooms</option>
-                  <option value="3 Bedroom">3 bedrooms</option>
-                </select>
-              </label>
-              <label className="min-w-0 px-1">
-                <span className="mb-1 block text-xs font-normal text-[#475569]">Maximum monthly rent</span>
-                <select value={maxRent} onChange={(event) => setMaxRent(event.target.value)} className="h-12 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 text-sm text-[#12243F] outline-none focus:border-[#0B3E8C] focus:ring-2 focus:ring-[#0B3E8C]/15">
-                  <option value="">Any price</option>
-                  <option value="50000">Up to KES 50,000</option>
-                  <option value="80000">Up to KES 80,000</option>
-                  <option value="100000">Up to KES 100,000</option>
-                  <option value="150000">Up to KES 150,000</option>
-                </select>
-              </label>
+              <StyledDropdown
+                label="Bedrooms"
+                value={bedrooms}
+                onChange={setBedrooms}
+                className="min-w-0 px-1"
+                labelClassName="mb-1 text-xs font-normal text-[#475569]"
+                controlClassName="relative mt-1"
+                options={[
+                  { label: 'Any bedrooms', value: '' },
+                  { label: 'Studio', value: 'Studio' },
+                  { label: '1 bedroom', value: '1 Bedroom' },
+                  { label: '2 bedrooms', value: '2 Bedroom' },
+                  { label: '3 bedrooms', value: '3 Bedroom' },
+                ]}
+              />
+              <StyledDropdown
+                label="Maximum monthly rent"
+                value={maxRent}
+                onChange={setMaxRent}
+                className="min-w-0 px-1"
+                labelClassName="mb-1 text-xs font-normal text-[#475569]"
+                controlClassName="relative mt-1"
+                options={[
+                  { label: 'Any price', value: '' },
+                  { label: 'Up to KES 50,000', value: '50000' },
+                  { label: 'Up to KES 80,000', value: '80000' },
+                  { label: 'Up to KES 100,000', value: '100000' },
+                  { label: 'Up to KES 150,000', value: '150000' },
+                ]}
+              />
               <button className="mt-5 flex h-12 items-center justify-center gap-2 rounded-lg bg-[#B71C1C] px-7 text-sm font-normal text-white transition hover:bg-[#971919] sm:col-span-2 lg:col-span-1">
                 <Search size={18} /> Search homes
               </button>

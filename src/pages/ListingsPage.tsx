@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { BadgeCheck, MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { listings as sampleListings, type Listing } from '../data/marketplace'
 import { ListingCard } from '../components/ListingCard'
+import { StyledDropdown } from '../components/StyledDropdown'
 
 type ApiUnit = {
   id: string
@@ -92,26 +93,38 @@ export function ListingsPage() {
                 <input value={area} onChange={(event) => setArea(event.target.value)} placeholder="Area, landmark or property" className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-[#64748B]" />
               </span>
             </label>
-            <label className="rounded-xl border-l border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9]">
-              <span className="block text-[11px] font-normal uppercase tracking-wide text-[#64748B]">Bedrooms</span>
-              <select value={type} onChange={(event) => setType(event.target.value)} className="w-full bg-transparent py-1 text-sm outline-none">
-                <option value="">Any bedrooms</option>
-                <option value="Studio">Studio</option>
-                <option value="1 Bedroom">1 bedroom</option>
-                <option value="2 Bedroom">2 bedrooms</option>
-                <option value="3 Bedroom">3 bedrooms</option>
-              </select>
-            </label>
-            <label className="rounded-xl border-l border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9]">
-              <span className="block text-[11px] font-normal uppercase tracking-wide text-[#64748B]">Maximum rent</span>
-              <select value={rent} onChange={(event) => setRent(event.target.value)} className="w-full bg-transparent py-1 text-sm outline-none">
-                <option value="">Any price</option>
-                <option value="50000">KES 50,000</option>
-                <option value="80000">KES 80,000</option>
-                <option value="100000">KES 100,000</option>
-                <option value="150000">KES 150,000</option>
-              </select>
-            </label>
+            <StyledDropdown
+              label="Bedrooms"
+              value={type}
+              onChange={setType}
+              compact
+              className="rounded-xl border-t border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9] md:rounded-none md:border-l md:border-t-0"
+              labelClassName="text-[11px] font-normal uppercase tracking-wide text-[#64748B]"
+              controlClassName="relative mt-0"
+              options={[
+                { label: 'Any bedrooms', value: '' },
+                { label: 'Studio', value: 'Studio' },
+                { label: '1 bedroom', value: '1 Bedroom' },
+                { label: '2 bedrooms', value: '2 Bedroom' },
+                { label: '3 bedrooms', value: '3 Bedroom' },
+              ]}
+            />
+            <StyledDropdown
+              label="Maximum rent"
+              value={rent}
+              onChange={setRent}
+              compact
+              className="rounded-xl border-t border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9] md:rounded-none md:border-l md:border-t-0"
+              labelClassName="text-[11px] font-normal uppercase tracking-wide text-[#64748B]"
+              controlClassName="relative mt-0"
+              options={[
+                { label: 'Any price', value: '' },
+                { label: 'KES 50,000', value: '50000' },
+                { label: 'KES 80,000', value: '80000' },
+                { label: 'KES 100,000', value: '100000' },
+                { label: 'KES 150,000', value: '150000' },
+              ]}
+            />
             <button className="flex items-center justify-center gap-2 rounded-xl bg-[#B71C1C] px-6 py-3 font-normal text-white transition hover:bg-[#971919]"><Search size={17} /> Search</button>
           </form>
         </div>

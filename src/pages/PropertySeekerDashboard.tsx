@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Bath,
@@ -24,6 +24,8 @@ import {
 import { listings, money, type Listing } from '../data/marketplace'
 import { authHeaders, currentUser, notifyAuthChange } from '../lib/session'
 import { cacheSavedPropertyKeys, updateSavedProperty } from '../lib/savedProperties'
+import { StyledDropdown } from '../components/StyledDropdown'
+import logo from '../assets/logo.png'
 
 type FavoriteRow = {
   property_key: string
@@ -145,6 +147,7 @@ function formatViewingDate(value: string) {
 
 export function PropertySeekerDashboard() {
   const user = currentUser()
+  const location = useLocation()
   const navigate = useNavigate()
   const [bookings, setBookings] = useState<Booking[]>([])
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
@@ -168,10 +171,10 @@ export function PropertySeekerDashboard() {
   const [searchText, setSearchText] = useState('')
   const [alertArea, setAlertArea] = useState('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [savingPreferences, setSavingPreferences] = useState(false)
+  const notificationsOpen = location.hash === '#notifications'
 
   const savedListings = useMemo(
     () => [
@@ -482,9 +485,8 @@ export function PropertySeekerDashboard() {
       <header className="sticky top-0 z-30 w-full border-b border-[#D6DEEA] bg-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-6">
-            <Link to="/" className="flex shrink-0 items-center gap-2 text-xl font-normal tracking-tight text-[#B71C1C]">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#B71C1C] text-white"><Home size={18} /></span>
-              Kaa Africa
+            <Link to="/" aria-label="Kaa Africa home" className="flex min-w-0 shrink items-center">
+              <img src={logo} alt="Kaa Africa" className="h-8 w-auto min-w-0 max-w-28 object-contain object-left" />
             </Link>
             <form onSubmit={openSearch} className="relative hidden w-64 md:block xl:w-72">
               <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
@@ -514,18 +516,18 @@ export function PropertySeekerDashboard() {
               {savedListings.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0B3E8C]" />}
             </a>
             <div className="relative">
-              <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(!notificationsOpen)} className="relative grid h-10 w-10 place-items-center rounded-lg text-[#475569] transition hover:bg-[#EAF0F8] hover:text-[#B71C1C]">
+              <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => navigate(location.hash === '#notifications' ? `${location.pathname}${location.search}` : `${location.pathname}${location.search}#notifications`)} className="relative grid h-10 w-10 place-items-center rounded-lg text-[#475569] transition hover:bg-[#EAF0F8] hover:text-[#B71C1C]">
                 <Bell size={19} />
                 {notifications.some((item) => !item.read_at) && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0B3E8C]" />}
               </button>
-              {notificationsOpen && <div className="absolute right-0 top-12 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-[#D6DEEA] bg-white p-3 shadow-xl">
+              {notificationsOpen && <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-[70] w-auto rounded-xl border border-[#D6DEEA] bg-white p-3 shadow-xl md:absolute md:bottom-auto md:left-auto md:right-0 md:top-12 md:z-40 md:w-[min(22rem,calc(100vw-2rem))]">
                 <div className="flex items-center justify-between border-b border-[#D6DEEA] px-2 pb-2">
                   <p className="font-normal text-[#12243F]">Notifications</p>
                   <span className="text-xs text-[#64748B]">{notifications.filter((item) => !item.read_at).length} unread</span>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   {notifications.length ? notifications.map((item) => (
-                    <Link key={item.id} to={item.link ?? '#property-alerts'} onClick={() => { void markNotificationRead(item); setNotificationsOpen(false) }} className={`block rounded-lg px-2 py-3 hover:bg-[#F1F5F9] ${item.read_at ? '' : 'bg-[#F8FAFC]'}`}>
+                    <Link key={item.id} to={item.link ?? '#property-alerts'} onClick={() => { void markNotificationRead(item) }} className={`block rounded-lg px-2 py-3 hover:bg-[#F1F5F9] ${item.read_at ? '' : 'bg-[#F8FAFC]'}`}>
                       <p className="text-sm font-normal text-[#12243F]">{item.title}</p>
                       <p className="mt-1 text-xs leading-5 text-[#475569]">{item.message}</p>
                       <p className="mt-1 text-[11px] text-[#64748B]">{formatRelativeDate(item.created_at)}</p>
@@ -541,16 +543,22 @@ export function PropertySeekerDashboard() {
                 <p className="text-xs leading-tight text-[#64748B]">Property Seeker</p>
               </div>
             </div>
-            <button type="button" aria-label="Toggle dashboard menu" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(!mobileNavOpen)} className="grid h-10 w-10 place-items-center rounded-lg text-[#475569] hover:bg-[#EAF0F8] md:hidden">
+            <button type="button" aria-label="Toggle dashboard menu" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(!mobileNavOpen)} className="grid h-11 w-11 place-items-center rounded-lg text-[#475569] hover:bg-[#EAF0F8] md:hidden">
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {mobileNavOpen && (
-          <nav className="grid gap-1 border-t border-[#D6DEEA] bg-white px-4 py-3 md:hidden">
-            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">Buy and rent homes</Link>
-            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">Browse projects and agents</Link>
-            <Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">List property</Link>
+          <nav className="grid max-h-[calc(100dvh-4rem)] gap-1 overflow-y-auto border-t border-[#D6DEEA] bg-white px-4 py-3 md:hidden">
+            <a href="#overview" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Overview</a>
+            <a href="#saved-favourites" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Saved favourites</a>
+            <a href="#my-enquiries" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">My enquiries</a>
+            <a href="#upcoming-viewings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Scheduled viewings</a>
+            <a href="#my-bookings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">My bookings</a>
+            <a href="#property-alerts" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Property alerts</a>
+            <a href="#account-settings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Account settings</a>
+            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">Browse homes</Link>
+            <Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-3 text-sm font-normal hover:bg-[#EAF0F8]">List property</Link>
             <button type="button" onClick={signOut} className="rounded-lg px-3 py-2.5 text-left text-sm font-normal text-[#475569] hover:bg-[#F1F5F9]">Log Out</button>
           </nav>
         )}
@@ -560,6 +568,9 @@ export function PropertySeekerDashboard() {
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col justify-between border-r border-[#D6DEEA] bg-white px-4 py-6 md:flex lg:w-64">
           <div>
             <div className="border-b border-[#D6DEEA] px-3 pb-4">
+              <Link to="/" aria-label="Kaa Africa home" className="mb-4 inline-flex">
+                <img src={logo} alt="Kaa Africa" className="h-10 w-auto max-w-full object-contain object-left" />
+              </Link>
               <p className="text-[11px] font-normal uppercase tracking-[.12em] text-[#64748B]">Seeker Portal</p>
               <p className="mt-1 text-lg font-normal text-[#B71C1C]">My Dashboard</p>
             </div>
@@ -598,6 +609,10 @@ export function PropertySeekerDashboard() {
         </aside>
 
         <main className="min-w-0 flex-1 space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="rounded-xl border border-[#D6DEEA] bg-white px-4 py-3 md:hidden">
+            <p className="text-[11px] font-normal uppercase tracking-[.12em] text-[#64748B]">Seeker Portal</p>
+            <p className="text-sm font-normal text-[#B71C1C]">My Dashboard</p>
+          </div>
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="rounded-lg border border-[#D6DEEA] bg-[#EAF0F8] p-4 text-sm font-normal text-[#971919]">{notice}</p>}
 
@@ -818,16 +833,30 @@ export function PropertySeekerDashboard() {
               <label className="text-sm font-normal text-[#475569]">Maximum budget (KES)
                 <input type="number" min="0" value={preferences.maxRent} onChange={(event) => setPreferences({ ...preferences, maxRent: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <label className="text-sm font-normal text-[#475569]">Bedrooms
-                <select value={preferences.bedrooms} onChange={(event) => setPreferences({ ...preferences, bedrooms: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]">
-                  <option value="">Any</option><option value="0">Studio</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4+ bedrooms</option>
-                </select>
-              </label>
-              <label className="text-sm font-normal text-[#475569]">Property type
-                <select value={preferences.propertyType} onChange={(event) => setPreferences({ ...preferences, propertyType: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]">
-                  <option value="">Any type</option><option value="Apartment">Apartment</option><option value="House">House</option><option value="Condo">Condo</option>
-                </select>
-              </label>
+              <StyledDropdown
+                label="Bedrooms"
+                value={preferences.bedrooms}
+                onChange={(bedrooms) => setPreferences({ ...preferences, bedrooms })}
+                options={[
+                  { label: 'Any', value: '' },
+                  { label: 'Studio', value: '0' },
+                  { label: '1 bedroom', value: '1' },
+                  { label: '2 bedrooms', value: '2' },
+                  { label: '3 bedrooms', value: '3' },
+                  { label: '4+ bedrooms', value: '4' },
+                ]}
+              />
+              <StyledDropdown
+                label="Property type"
+                value={preferences.propertyType}
+                onChange={(propertyType) => setPreferences({ ...preferences, propertyType })}
+                options={[
+                  { label: 'Any type', value: '' },
+                  { label: 'Apartment', value: 'Apartment' },
+                  { label: 'House', value: 'House' },
+                  { label: 'Condo', value: 'Condo' },
+                ]}
+              />
               <div className="flex items-end">
                 <button disabled={savingPreferences} className="w-full rounded-lg bg-[#B71C1C] px-4 py-2.5 text-sm font-normal text-white transition hover:bg-[#971919] disabled:opacity-60">{savingPreferences ? 'Saving...' : 'Save preferences'}</button>
               </div>

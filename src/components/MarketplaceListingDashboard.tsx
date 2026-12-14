@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authHeaders } from '../lib/session'
+import { StyledDropdown } from './StyledDropdown'
 
 type Listing = {
   id: string
@@ -134,11 +135,11 @@ export function MarketplaceListingDashboard({
           <h2 className="mb-5 text-xl font-normal">Add property listing</h2>
           <label className="mb-4 block text-sm font-normal">Title<input required minLength={3} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal" /></label>
           <label className="mb-4 block text-sm font-normal">Location<input required value={location} onChange={(event) => setLocation(event.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal" /></label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm font-normal">Listing type<select value={listingType} onChange={(event) => setListingType(event.target.value as 'RENT' | 'SALE')} className="mt-2 w-full rounded-xl border p-3 font-normal"><option value="RENT">For rent</option><option value="SALE">For sale</option></select></label>
-            <label className="text-sm font-normal">Property type<select value={propertyType} onChange={(event) => setPropertyType(event.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Apartment</option><option>House</option><option>Condo</option><option>Land</option><option>Commercial</option></select></label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <StyledDropdown label="Listing type" value={listingType} onChange={setListingType} options={[{label:'For rent',value:'RENT'},{label:'For sale',value:'SALE'}]}/>
+            <StyledDropdown label="Property type" value={propertyType} onChange={setPropertyType} options={[{label:'Apartment',value:'Apartment'},{label:'House',value:'House'},{label:'Condo',value:'Condo'},{label:'Land',value:'Land'},{label:'Commercial',value:'Commercial'}]}/>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-sm font-normal">Price (KES)<input required type="number" min="1" value={price} onChange={(event) => setPrice(event.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal" /></label>
             <label className="text-sm font-normal">Bedrooms<input type="number" min="0" max="30" value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal" /></label>
           </div>

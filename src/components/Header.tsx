@@ -25,11 +25,11 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#D6DEEA] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-5 lg:px-8">
+    <header className="sticky top-0 z-50 border-b border-[#D6DEEA] bg-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-8">
           <Link to="/" aria-label="Kaa Africa home" className="flex shrink-0 items-center">
-            <img src={logo} alt="Kaa Africa" className="h-12 w-auto object-contain" />
+            <img src={logo} alt="Kaa Africa" className="h-8 w-auto object-contain lg:h-12" />
           </Link>
           <nav className="hidden items-center gap-8 text-sm font-normal text-[#475569] lg:flex">
             <Link to="/listings" className="border-b-2 border-[#B71C1C] py-1 text-[#B71C1C]">Rent</Link>
@@ -51,7 +51,7 @@ export function Header() {
             </>
           )}
         </div>
-        <button aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#D6DEEA] text-[#12243F] lg:hidden">
+        <button aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[#D6DEEA] text-[#12243F] lg:hidden">
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>

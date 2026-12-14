@@ -8,7 +8,7 @@ export function CheckoutPage() {
   const [paid, setPaid] = useState(false)
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1fr_380px] lg:px-8">
-      <div><Link to="/units/westlands-a4" className="text-sm font-normal">Back to property</Link><h1 className="mt-6 text-3xl font-normal text-[#B71C1C]">Secure checkout</h1><div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#EAF0F8] p-4 text-sm"><Clock3 size={18}/><b>Unit held for 01:27:42</b><span className="ml-auto text-[#0B3E8C]">Active hold</span></div>
+      <div><Link to="/units/westlands-a4" className="text-sm font-normal">Back to property</Link><h1 className="mt-6 text-3xl font-normal text-[#B71C1C]">Secure checkout</h1><div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#EAF0F8] p-4 text-sm"><Clock3 className="shrink-0" size={18}/><b>Unit held for 01:27:42</b><span className="ml-auto text-[#0B3E8C]">Active hold</span></div>
         <h2 className="mt-8 mb-4 font-normal">Choose a payment method</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <button onClick={() => setMethod('mpesa')} className={`rounded-2xl border p-5 text-left ${method==='mpesa'?'border-[#B71C1C] ring-2 ring-[#B71C1C]/10':'border-[#D6DEEA]'}`}><b>M-Pesa</b><p className="mt-1 text-sm text-[#64748B]">STK Push to your phone</p></button>

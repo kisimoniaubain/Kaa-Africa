@@ -134,18 +134,32 @@ api.get('/auth/me', requireAuth, async (req, res) => {
   res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role } })
 })
 
-api.patch('/my/profile', requireAuth, requireRole('TENANT'), async (req, res) => {
-  const parsed = z.object({ fullName: z.string().trim().min(2).max(120) }).safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+api.get('/my/profile', requireAuth, requireRole('TENANT'), async (req, res) => {
   const result = await pool.query(
-    `UPDATE users SET full_name=$2
-     WHERE id=$1 AND is_active=TRUE
-     RETURNING id,full_name,email,role`,
-    [req.auth!.userId, parsed.data.fullName],
+    `SELECT id,full_name,email,phone,role FROM users
+     WHERE id=$1 AND is_active=TRUE`,
+    [req.auth!.userId],
   )
   if (!result.rowCount) return res.status(404).json({ error: 'ACCOUNT_NOT_FOUND' })
   const user = result.rows[0]
-  res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role } })
+  res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, phone: user.phone, role: user.role } })
+})
+
+api.patch('/my/profile', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    fullName: z.string().trim().min(2).max(120),
+    phone: z.string().trim().max(32).optional(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE users SET full_name=$2,phone=COALESCE($3,phone)
+     WHERE id=$1 AND is_active=TRUE
+     RETURNING id,full_name,email,phone,role`,
+    [req.auth!.userId, parsed.data.fullName, parsed.data.phone ?? null],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ACCOUNT_NOT_FOUND' })
+  const user = result.rows[0]
+  res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, phone: user.phone, role: user.role } })
 })
 
 api.patch('/my/password', requireAuth, requireRole('TENANT'), async (req, res) => {

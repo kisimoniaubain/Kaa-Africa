@@ -5,6 +5,7 @@ export type HomeloUser = {
   fullName: string
   email: string
   role: HomeloRole
+  phone?: string | null
 }
 
 export function currentUser(): HomeloUser | null {

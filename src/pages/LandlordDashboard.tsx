@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { authHeaders, currentUser, type HomeloUser } from '../lib/session'
+import { StyledDropdown } from '../components/StyledDropdown'
 
 type ViewingRequest = {
   id: string
@@ -100,6 +101,10 @@ export function LandlordDashboard({user=currentUser()}: {user:HomeloUser|null}) 
   }
   async function createUnit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');setNotice('')
+    if(!selectedProperty) {
+      setError('Choose a property before adding a rental unit.')
+      return
+    }
     try {
       const response=await fetch(`/api/properties/${selectedProperty}/units`,{method:'POST',headers:authHeaders(),body:JSON.stringify({unitCode,unitType,monthlyRent:Number(rent),depositAmount:Number(deposit),serviceFee:0})})
       const data=await response.json()
@@ -118,13 +123,13 @@ export function LandlordDashboard({user=currentUser()}: {user:HomeloUser|null}) 
           <h2 className="mb-5 text-xl font-normal">Register a rental property</h2>
           <label className="mb-4 block text-sm font-normal">Property name<input required value={propertyName} onChange={e=>setPropertyName(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
           <label className="mb-4 block text-sm font-normal">Street address<input required value={propertyAddress} onChange={e=>setPropertyAddress(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Area / city<input required value={area} onChange={e=>setArea(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Property type<select value={propertyType} onChange={e=>setPropertyType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Apartment</option><option>House</option><option>Condo</option><option>Other</option></select></label></div>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Area / city<input required value={area} onChange={e=>setArea(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><StyledDropdown label="Property type" value={propertyType} onChange={setPropertyType} options={[{label:'Apartment',value:'Apartment'},{label:'House',value:'House'},{label:'Condo',value:'Condo'},{label:'Other',value:'Other'}]}/></div>
           <button className="mt-5 rounded-xl bg-[#B71C1C] px-5 py-3 font-normal text-white">Register property</button>
         </form>
         <form onSubmit={createUnit} className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
           <h2 className="mb-5 text-xl font-normal">Add a rental unit</h2>
-          <label className="mb-4 block text-sm font-normal">Property<select required value={selectedProperty} onChange={e=>setSelectedProperty(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option value="">Choose your property</option>{properties.map(property=><option key={property.id} value={property.id}>{property.name}  -  {property.area}</option>)}</select></label>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Unit code<input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Unit type<select value={unitType} onChange={e=>setUnitType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Studio</option><option>1 Bedroom</option><option>2 Bedroom</option><option>3 Bedroom</option><option>Other</option></select></label></div>
+          <StyledDropdown label="Property" value={selectedProperty} onChange={setSelectedProperty} required options={[{label:'Choose your property',value:''}, ...properties.map(property=>({label:`${property.name} - ${property.area}`,value:property.id}))]}/>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Unit code<input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><StyledDropdown label="Unit type" value={unitType} onChange={setUnitType} options={[{label:'Studio',value:'Studio'},{label:'1 Bedroom',value:'1 Bedroom'},{label:'2 Bedroom',value:'2 Bedroom'},{label:'3 Bedroom',value:'3 Bedroom'},{label:'Other',value:'Other'}]}/></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Monthly rent (KES)<input required type="number" min="1" value={rent} onChange={e=>setRent(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Deposit (KES)<input required type="number" min="0" value={deposit} onChange={e=>setDeposit(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label></div>
           <button disabled={!properties.length} className="mt-5 rounded-xl bg-[#B71C1C] px-5 py-3 font-normal text-white disabled:opacity-50">Add unit</button>
         </form>
