@@ -28,7 +28,7 @@ async function createOwner() {
      VALUES($1,$2,$3,'ADMIN')`,
     [fullName, email, passwordHash],
   )
-  console.log(`Created Homelo owner account: ${email}`)
+  console.log(`Created Kaa Africa owner account: ${email}`)
 }
 
 createOwner()

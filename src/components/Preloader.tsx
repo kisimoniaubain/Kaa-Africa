@@ -18,8 +18,8 @@ export function Preloader() {
   return (
     <div
       role="status"
-      aria-label="Loading Homelo"
-      className="fixed inset-0 z-[100] grid place-items-center bg-[#f5fbfb] transition-opacity"
+      aria-label="Loading Kaa Africa"
+      className="fixed inset-0 z-[100] grid place-items-center bg-[#f8fafc] transition-opacity"
     >
       <div className="flex w-full flex-col items-center px-6">
         <video
@@ -29,7 +29,7 @@ export function Preloader() {
           preload="auto"
           onEnded={() => setVisible(false)}
           onError={() => setVisible(false)}
-          className="mix-blend-darken max-h-[45vh] w-full max-w-[620px] object-contain"
+          className="mix-blend-darken max-h-[28vh] w-full max-w-[360px] rounded-2xl object-contain"
         >
           <source src={logoVideo} type="video/mp4" />
         </video>

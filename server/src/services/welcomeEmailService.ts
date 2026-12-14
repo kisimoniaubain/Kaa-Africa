@@ -81,9 +81,9 @@ export async function deliverWelcomeEmail(outboxId: string): Promise<WelcomeEmai
     await transporter.sendMail({
       from: config.from,
       to: message.recipient_email,
-      subject: 'Welcome to Homelo',
-      text: `Welcome to Homelo, ${message.recipient_name}! Your account is ready. Find a home, review clear costs, and book with confidence.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;color:#123b3b"><h1 style="color:#007f79">Welcome to Homelo, ${name}!</h1><p>Your account is ready. Find a home, review clear costs, and book with confidence.</p><p style="color:#5e7472">Your deposit stays protected until handover is confirmed.</p><p style="margin-top:32px">The Homelo team</p></div>`,
+      subject: 'Welcome to Kaa Africa',
+      text: `Welcome to Kaa Africa, ${message.recipient_name}! Your account is ready. Find a home, review clear costs, and book with confidence.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;color:#12243f"><h1 style="color:#b71c1c">Welcome to Kaa Africa, ${name}!</h1><p>Your account is ready. Find a home, review clear costs, and book with confidence.</p><p style="color:#64748b">Your deposit stays protected until handover is confirmed.</p><p style="margin-top:32px">The Kaa Africa team</p></div>`,
     })
     await pool.query(
       `UPDATE email_outbox

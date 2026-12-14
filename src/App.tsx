@@ -68,7 +68,7 @@ export default function App() {
     <div className="min-h-screen">
       <Preloader />
       {welcomeNotice && (
-        <div role="status" className="fixed right-4 top-24 z-[90] max-w-sm rounded-2xl border border-[#cce5e3] bg-white p-4 text-sm font-semibold text-[#007f79] shadow-xl">
+        <div role="status" className="fixed right-4 top-24 z-[90] max-w-sm rounded-2xl border border-[#D6DEEA] bg-white p-4 text-sm font-normal text-[#B71C1C] shadow-xl">
           {welcomeNotice}
         </div>
       )}

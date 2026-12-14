@@ -73,27 +73,27 @@ export function ListingsPage() {
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#f7faf9]">
-      <section className="border-b border-[#e4ecea] bg-white">
+    <main className="min-h-[70vh] bg-[#F8FAFC]">
+      <section className="border-b border-[#D6DEEA] bg-white">
         <div className="mx-auto max-w-7xl px-5 py-9 lg:px-8">
           <div className="mb-6 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#008f83]">Homelo homes</p>
-              <h1 className="mt-2 text-3xl font-black tracking-tight text-[#183638] sm:text-4xl">Find a home to rent</h1>
-              <p className="mt-2 text-sm text-[#71807e]">Browse verified rental listings and find the right fit.</p>
+              <p className="text-xs font-normal uppercase tracking-[.16em] text-[#0B3E8C]">Kaa Africa homes</p>
+              <h1 className="mt-2 text-3xl font-normal tracking-tight text-[#12243F] sm:text-4xl">Find a home to rent</h1>
+              <p className="mt-2 text-sm text-[#64748B]">Browse verified rental listings and find the right fit.</p>
             </div>
-            <div className="hidden items-center gap-2 rounded-full bg-[#e8f5f3] px-4 py-2 text-xs font-bold text-[#007f79] sm:flex"><BadgeCheck size={15} /> Availability checked</div>
+            <div className="hidden items-center gap-2 rounded-full bg-[#EAF0F8] px-4 py-2 text-xs font-normal text-[#B71C1C] sm:flex"><BadgeCheck size={15} /> Availability checked</div>
           </div>
-          <form onSubmit={applyFilters} className="grid gap-2 rounded-2xl border border-[#e1eae8] bg-white p-3 shadow-[0_8px_24px_rgba(24,54,56,.05)] md:grid-cols-[1.4fr_1fr_1fr_auto]">
-            <label className="flex items-center gap-3 rounded-xl px-3 focus-within:bg-[#f4f8f7]">
-              <MapPin size={18} className="shrink-0 text-[#008f83]" />
+          <form onSubmit={applyFilters} className="grid gap-2 rounded-2xl border border-[#D6DEEA] bg-white p-3 shadow-[0_8px_24px_rgba(24,54,56,.05)] md:grid-cols-[1.4fr_1fr_1fr_auto]">
+            <label className="flex items-center gap-3 rounded-xl px-3 focus-within:bg-[#F1F5F9]">
+              <MapPin size={18} className="shrink-0 text-[#0B3E8C]" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-[#71807e]">Location</span>
-                <input value={area} onChange={(event) => setArea(event.target.value)} placeholder="Area, landmark or property" className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-[#94a09f]" />
+                <span className="block text-[11px] font-normal uppercase tracking-wide text-[#64748B]">Location</span>
+                <input value={area} onChange={(event) => setArea(event.target.value)} placeholder="Area, landmark or property" className="w-full bg-transparent py-1 text-sm outline-none placeholder:text-[#64748B]" />
               </span>
             </label>
-            <label className="rounded-xl border-l border-[#e5eceb] px-4 py-2 focus-within:bg-[#f4f8f7]">
-              <span className="block text-[11px] font-bold uppercase tracking-wide text-[#71807e]">Bedrooms</span>
+            <label className="rounded-xl border-l border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9]">
+              <span className="block text-[11px] font-normal uppercase tracking-wide text-[#64748B]">Bedrooms</span>
               <select value={type} onChange={(event) => setType(event.target.value)} className="w-full bg-transparent py-1 text-sm outline-none">
                 <option value="">Any bedrooms</option>
                 <option value="Studio">Studio</option>
@@ -102,8 +102,8 @@ export function ListingsPage() {
                 <option value="3 Bedroom">3 bedrooms</option>
               </select>
             </label>
-            <label className="rounded-xl border-l border-[#e5eceb] px-4 py-2 focus-within:bg-[#f4f8f7]">
-              <span className="block text-[11px] font-bold uppercase tracking-wide text-[#71807e]">Maximum rent</span>
+            <label className="rounded-xl border-l border-[#D6DEEA] px-4 py-2 focus-within:bg-[#F1F5F9]">
+              <span className="block text-[11px] font-normal uppercase tracking-wide text-[#64748B]">Maximum rent</span>
               <select value={rent} onChange={(event) => setRent(event.target.value)} className="w-full bg-transparent py-1 text-sm outline-none">
                 <option value="">Any price</option>
                 <option value="50000">KES 50,000</option>
@@ -112,7 +112,7 @@ export function ListingsPage() {
                 <option value="150000">KES 150,000</option>
               </select>
             </label>
-            <button className="flex items-center justify-center gap-2 rounded-xl bg-[#007f79] px-6 py-3 font-bold text-white transition hover:bg-[#006c67]"><Search size={17} /> Search</button>
+            <button className="flex items-center justify-center gap-2 rounded-xl bg-[#B71C1C] px-6 py-3 font-normal text-white transition hover:bg-[#971919]"><Search size={17} /> Search</button>
           </form>
         </div>
       </section>
@@ -120,14 +120,14 @@ export function ListingsPage() {
       <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-[#183638]">{filtered.length} {filtered.length === 1 ? 'home' : 'homes'} found</p>
-            <p className="mt-1 text-xs text-[#71807e]">Explore homes with clear pricing and recent availability updates.</p>
+            <p className="text-sm font-normal text-[#12243F]">{filtered.length} {filtered.length === 1 ? 'home' : 'homes'} found</p>
+            <p className="mt-1 text-xs text-[#64748B]">Explore homes with clear pricing and recent availability updates.</p>
           </div>
           {loadError && <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{loadError} Showing featured sample homes for now.</p>}
-          {availableUnits?.length === 0 && !loadError && <p className="mb-5 rounded-xl border border-[#cce5e3] bg-white p-4 text-sm text-[#526b69]">No live rental units are available yet. Showing sample homes while landlords add inventory.</p>}
+          {availableUnits?.length === 0 && !loadError && <p className="mb-5 rounded-xl border border-[#D6DEEA] bg-white p-4 text-sm text-[#475569]">No live rental units are available yet. Showing sample homes while landlords add inventory.</p>}
           <div className="flex items-center gap-3">
-            {(area || rent || type) && <button onClick={clearFilters} className="text-sm font-semibold text-[#007f79] hover:underline">Clear filters</button>}
-            <span className="flex items-center gap-2 rounded-lg border border-[#dce7e5] bg-white px-3 py-2 text-xs font-semibold text-[#536665]"><SlidersHorizontal size={15} /> Recommended</span>
+            {(area || rent || type) && <button onClick={clearFilters} className="text-sm font-normal text-[#B71C1C] hover:underline">Clear filters</button>}
+            <span className="flex items-center gap-2 rounded-lg border border-[#D6DEEA] bg-white px-3 py-2 text-xs font-normal text-[#64748B]"><SlidersHorizontal size={15} /> Recommended</span>
           </div>
         </div>
         {filtered.length ? (
@@ -135,10 +135,10 @@ export function ListingsPage() {
             {filtered.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[#cbdedb] bg-white px-6 py-16 text-center">
-            <h2 className="text-lg font-bold text-[#183638]">No homes match these filters</h2>
-            <p className="mt-2 text-sm text-[#71807e]">Try a nearby area or adjust the maximum rent and bedroom filters.</p>
-            <button onClick={clearFilters} className="mt-5 rounded-lg bg-[#007f79] px-5 py-3 text-sm font-bold text-white hover:bg-[#006c67]">Clear filters</button>
+          <div className="rounded-2xl border border-dashed border-[#D6DEEA] bg-white px-6 py-16 text-center">
+            <h2 className="text-lg font-normal text-[#12243F]">No homes match these filters</h2>
+            <p className="mt-2 text-sm text-[#64748B]">Try a nearby area or adjust the maximum rent and bedroom filters.</p>
+            <button onClick={clearFilters} className="mt-5 rounded-lg bg-[#B71C1C] px-5 py-3 text-sm font-normal text-white hover:bg-[#971919]">Clear filters</button>
           </div>
         )}
       </section>

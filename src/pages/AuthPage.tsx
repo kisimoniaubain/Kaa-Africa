@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Home } from 'lucide-react'
 import { notifyAuthChange, type HomeloRole } from '../lib/session'
 import { dashboardPathForRole } from '../lib/dashboardRoutes'
+import logo from '../assets/logo.png'
 
 export function AuthPage({ mode }: { mode:'login'|'register' }) {
   const [role,setRole]=useState<Exclude<HomeloRole, 'ADMIN'>>('TENANT')
@@ -27,9 +27,9 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
         data=await response.json()
       } catch {
         if (response.status===502 || response.status===503 || response.status===504) {
-          throw new Error('Homelo account service is unavailable. Please ensure the backend and database are running.')
+          throw new Error('Kaa Africa account service is unavailable. Please ensure the backend and database are running.')
         }
-        throw new Error('Homelo received an invalid response. Please try again shortly.')
+        throw new Error('Kaa Africa received an invalid response. Please try again shortly.')
       }
       if(!response.ok) {
         const messages: Record<string,string> = {
@@ -42,7 +42,7 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
       }
       const token=data.token
       const user=data.user
-      if (!token || !user) throw new Error('Homelo received an invalid account response. Please try again.')
+      if (!token || !user) throw new Error('Kaa Africa received an invalid account response. Please try again.')
       localStorage.setItem('homelo.token',token)
       localStorage.setItem('homelo.user',JSON.stringify(user))
       notifyAuthChange()
@@ -55,20 +55,22 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
       navigate(dashboardPathForRole(user.role))
     } catch (requestError) {
       setError(requestError instanceof TypeError
-        ? 'Homelo could not reach the account service. Please try again shortly.'
+        ? 'Kaa Africa could not reach the account service. Please try again shortly.'
         : requestError instanceof Error
           ? requestError.message
-          : 'Unable to connect to Homelo.')
+          : 'Unable to connect to Kaa Africa.')
     } finally {
       setLoading(false)
     }
   }
   return (
     <main className="grid min-h-[calc(100vh-80px)] place-items-center px-5 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-[#cce5e3] bg-white p-7 shadow-[0_20px_60px_rgba(38,70,49,.08)] sm:p-9">
-        <Link to="/" className="mb-8 flex items-center gap-2 text-xl font-black text-[#007f79]"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#00b8cf]"><Home size={15}/></span>homelo</Link>
-        <h1 className="text-3xl font-black text-[#007f79]">{mode==='login'?'Welcome back':'Create your account'}</h1>
-        {mode==='register' && <p className="mt-2 text-sm text-[#748076]">Choose an account type for how you'll use Homelo.</p>}
+      <div className="w-full max-w-md rounded-3xl border border-[#D6DEEA] bg-white p-7 shadow-[0_20px_60px_rgba(38,70,49,.08)] sm:p-9">
+        <Link to="/" aria-label="Kaa Africa home" className="mb-8 inline-flex">
+          <img src={logo} alt="Kaa Africa logo" className="h-16 w-40 object-contain object-left" />
+        </Link>
+        <h1 className="text-3xl font-normal text-[#B71C1C]">{mode==='login'?'Welcome back':'Create your account'}</h1>
+        {mode==='register' && <p className="mt-2 text-sm text-[#64748B]">Choose an account type for how you'll use Kaa Africa.</p>}
         <form onSubmit={submit}>
           {mode==='register' && <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">{([
             ['TENANT','Property seeker'],
@@ -77,14 +79,14 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
             ['REAL_ESTATE_AGENT','Real estate agent'],
             ['REAL_ESTATE_AGENCY','Real estate agency'],
             ['LAND_SELLER','Sell land'],
-          ] as const).map(([value,label])=><button type="button" key={value} onClick={()=>setRole(value)} className={`rounded-xl border px-3 py-3 text-xs font-bold ${role===value?'border-[#007f79] bg-[#e5f6f5] text-[#007f79]':'border-[#cce5e3]'}`}>{label}</button>)}</div>}
-          {mode==='register' && <label className="mt-5 block text-sm font-bold">Your name<input required minLength={2} autoComplete="name" value={fullName} onChange={(event)=>setFullName(event.target.value)} className="mt-2 w-full rounded-xl border border-[#cce5e3] px-4 py-3"/></label>}
-          <label className="mt-5 block text-sm font-bold">Email<input required type="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(event)=>setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-[#cce5e3] px-4 py-3"/></label>
-          <label className="mt-4 block text-sm font-bold">Password<input required minLength={mode==='register'?10:1} autoComplete={mode==='register'?'new-password':'current-password'} type="password" value={password} onChange={(event)=>setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-[#cce5e3] px-4 py-3"/>{mode==='register'&&<span className="mt-1 block text-xs font-normal text-[#748076]">Use at least 10 characters. Your account is saved securely.</span>}</label>
+          ] as const).map(([value,label])=><button type="button" key={value} onClick={()=>setRole(value)} className={`rounded-xl border px-3 py-3 text-xs font-normal ${role===value?'border-[#B71C1C] bg-[#EAF0F8] text-[#B71C1C]':'border-[#D6DEEA]'}`}>{label}</button>)}</div>}
+          {mode==='register' && <label className="mt-5 block text-sm font-normal">Your name<input required minLength={2} autoComplete="name" value={fullName} onChange={(event)=>setFullName(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/></label>}
+          <label className="mt-5 block text-sm font-normal">Email<input required type="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(event)=>setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/></label>
+          <label className="mt-4 block text-sm font-normal">Password<input required minLength={mode==='register'?10:1} autoComplete={mode==='register'?'new-password':'current-password'} type="password" value={password} onChange={(event)=>setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/>{mode==='register'&&<span className="mt-1 block text-xs font-normal text-[#64748B]">Use at least 10 characters. Your account is saved securely.</span>}</label>
           {error&&<p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={loading} className="mt-6 w-full rounded-xl bg-[#007f79] py-4 font-bold text-white disabled:opacity-60">{loading?'Please wait...':mode==='login'?'Log in':'Create account'}</button>
+          <button disabled={loading} className="mt-6 w-full rounded-xl bg-[#B71C1C] py-4 font-normal text-white disabled:opacity-60">{loading?'Please wait...':mode==='login'?'Log in':'Create account'}</button>
         </form>
-        <p className="mt-5 text-center text-sm text-[#748076]">{mode==='login'?<>New to Homelo? <Link to="/register" className="font-bold text-[#007f79]">Sign up</Link></>:<>Already have an account? <Link to="/login" className="font-bold text-[#007f79]">Log in</Link></>}</p>
+        <p className="mt-5 text-center text-sm text-[#64748B]">{mode==='login'?<>New to Kaa Africa? <Link to="/register" className="font-normal text-[#B71C1C]">Sign up</Link></>:<>Already have an account? <Link to="/login" className="font-normal text-[#B71C1C]">Log in</Link></>}</p>
       </div>
     </main>
   )

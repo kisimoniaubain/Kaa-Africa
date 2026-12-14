@@ -68,20 +68,20 @@ export function RealEstateAgencyDashboard() {
   return (
     <>
       <section className="mx-auto mt-8 max-w-7xl px-5 lg:px-8">
-        <div className="rounded-3xl border border-[#cce5e3] bg-white p-6">
-          <p className="text-sm font-bold text-[#008f83]">REAL ESTATE AGENCY</p>
-          <h1 className="mt-2 text-3xl font-black text-[#007f79]">{agencyName}</h1>
-          {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f6f5] p-3 text-sm text-[#006b63]">{notice}</p>}
+        <div className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
+          <p className="text-sm font-normal text-[#0B3E8C]">REAL ESTATE AGENCY</p>
+          <h1 className="mt-2 text-3xl font-normal text-[#B71C1C]">{agencyName}</h1>
+          {notice && <p role="status" className="mt-4 rounded-xl bg-[#EAF0F8] p-3 text-sm text-[#971919]">{notice}</p>}
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <form onSubmit={addMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Agent account email" className="min-w-0 flex-1 rounded-xl border p-3" />
-            <button className="rounded-xl bg-[#007f79] px-5 py-3 font-bold text-white">Add agent</button>
+            <button className="rounded-xl bg-[#B71C1C] px-5 py-3 font-normal text-white">Add agent</button>
           </form>
           <div className="mt-5 divide-y">
-            {loading ? <p className="py-4 text-sm text-[#748076]">Loading team...</p> : members.map((member) => (
+            {loading ? <p className="py-4 text-sm text-[#64748B]">Loading team...</p> : members.map((member) => (
               <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div><b>{member.full_name}</b><p className="text-sm text-[#748076]">{member.email} · {member.member_role}</p></div>
-                {member.member_role === 'AGENT' && <button onClick={() => void removeMember(member.id)} className="rounded-lg border px-3 py-2 text-sm font-bold">Remove</button>}
+                <div><b>{member.full_name}</b><p className="text-sm text-[#64748B]">{member.email} · {member.member_role}</p></div>
+                {member.member_role === 'AGENT' && <button onClick={() => void removeMember(member.id)} className="rounded-lg border px-3 py-2 text-sm font-normal">Remove</button>}
               </div>
             ))}
           </div>

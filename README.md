@@ -1,6 +1,6 @@
-# Homelo
+# Kaa Africa
 
-Homelo keeps tenant, rental-landlord, land-seller, and platform-owner access separate.
+Kaa Africa keeps tenant, rental-landlord, land-seller, and platform-owner access separate.
 
 ## Accounts and dashboards
 

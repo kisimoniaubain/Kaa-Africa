@@ -229,7 +229,7 @@ export function PropertySeekerDashboard() {
             headers: authHeaders(),
             body: JSON.stringify({ propertyKey: legacyKey }),
           })
-          if (!migrationResponse.ok) throw new Error('Could not migrate your saved homes to your Homelo account')
+          if (!migrationResponse.ok) throw new Error('Could not migrate your saved homes to your Kaa Africa account')
           savedKeys.add(legacyKey)
         }
         const alertsByLabel = new Set((alertsData as PropertyAlert[]).map((alert) => alert.label))
@@ -240,7 +240,7 @@ export function PropertySeekerDashboard() {
             headers: authHeaders(),
             body: JSON.stringify({ label: legacyAlert.label, criteria: { area: legacyAlert.label } }),
           })
-          if (!migrationResponse.ok) throw new Error('Could not migrate your saved alerts to your Homelo account')
+          if (!migrationResponse.ok) throw new Error('Could not migrate your saved alerts to your Kaa Africa account')
           alertsByLabel.add(legacyAlert.label)
         }
         if (active) {
@@ -321,7 +321,7 @@ export function PropertySeekerDashboard() {
       if (!response.ok) throw new Error(data.error ?? 'Could not create property alert')
       setAlerts((current) => [data, ...current])
       setAlertArea('')
-      setNotice('Property alert saved to your Homelo account.')
+      setNotice('Property alert saved to your Kaa Africa account.')
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not create property alert')
     }
@@ -474,139 +474,139 @@ export function PropertySeekerDashboard() {
   const initial = user?.fullName.trim().charAt(0).toUpperCase() || 'H'
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f5fbfb] text-[#183638]">
-      <header className="sticky top-0 z-30 w-full border-b border-[#e4ecea] bg-white shadow-sm">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#12243F]">
+      <header className="sticky top-0 z-30 w-full border-b border-[#D6DEEA] bg-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-6">
-            <Link to="/" className="flex shrink-0 items-center gap-2 text-xl font-black tracking-tight text-[#007f79]">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#007f79] text-white"><Home size={18} /></span>
-              Homelo
+            <Link to="/" className="flex shrink-0 items-center gap-2 text-xl font-normal tracking-tight text-[#B71C1C]">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#B71C1C] text-white"><Home size={18} /></span>
+              Kaa Africa
             </Link>
             <form onSubmit={openSearch} className="relative hidden w-64 md:block xl:w-72">
-              <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71807e]" />
+              <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
               <input
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
                 placeholder="Search Nairobi, Mombasa, Kilimani..."
                 aria-label="Search locations"
-                className="h-10 w-full rounded-lg border border-[#cce5e3] bg-[#f5fbfb] pl-10 pr-3 text-sm text-[#183638] outline-none transition focus:border-[#007f79] focus:ring-2 focus:ring-[#007f79]/15"
+                className="h-10 w-full rounded-lg border border-[#D6DEEA] bg-[#F8FAFC] pl-10 pr-3 text-sm text-[#12243F] outline-none transition focus:border-[#B71C1C] focus:ring-2 focus:ring-[#B71C1C]/15"
               />
             </form>
           </div>
 
           <nav className="hidden items-center gap-6 lg:flex">
-            <Link to="/listings" className="text-sm font-semibold text-[#526b69] transition hover:text-[#007f79]">Buy</Link>
-            <Link to="/listings" className="text-sm font-semibold text-[#526b69] transition hover:text-[#007f79]">Rent</Link>
-            <Link to="/listings" className="text-sm font-semibold text-[#526b69] transition hover:text-[#007f79]">Projects</Link>
-            <Link to="/listings" className="text-sm font-semibold text-[#526b69] transition hover:text-[#007f79]">Agents</Link>
+            <Link to="/listings" className="text-sm font-normal text-[#475569] transition hover:text-[#B71C1C]">Buy</Link>
+            <Link to="/listings" className="text-sm font-normal text-[#475569] transition hover:text-[#B71C1C]">Rent</Link>
+            <Link to="/listings" className="text-sm font-normal text-[#475569] transition hover:text-[#B71C1C]">Projects</Link>
+            <Link to="/listings" className="text-sm font-normal text-[#475569] transition hover:text-[#B71C1C]">Agents</Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link to="/dashboard" className="hidden h-10 items-center rounded-lg bg-[#007f79] px-4 text-sm font-bold text-white transition hover:bg-[#006c67] sm:inline-flex">
+            <Link to="/dashboard" className="hidden h-10 items-center rounded-lg bg-[#B71C1C] px-4 text-sm font-normal text-white transition hover:bg-[#971919] sm:inline-flex">
               List Property
             </Link>
-            <a href="#saved-favourites" aria-label="Saved favourites" className="relative grid h-10 w-10 place-items-center rounded-lg text-[#526b69] transition hover:bg-[#e5f6f5] hover:text-[#007f79]">
+            <a href="#saved-favourites" aria-label="Saved favourites" className="relative grid h-10 w-10 place-items-center rounded-lg text-[#475569] transition hover:bg-[#EAF0F8] hover:text-[#B71C1C]">
               <Heart size={19} />
-              {savedListings.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#00a89d]" />}
+              {savedListings.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0B3E8C]" />}
             </a>
             <div className="relative">
-              <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(!notificationsOpen)} className="relative grid h-10 w-10 place-items-center rounded-lg text-[#526b69] transition hover:bg-[#e5f6f5] hover:text-[#007f79]">
+              <button type="button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(!notificationsOpen)} className="relative grid h-10 w-10 place-items-center rounded-lg text-[#475569] transition hover:bg-[#EAF0F8] hover:text-[#B71C1C]">
                 <Bell size={19} />
-                {notifications.some((item) => !item.read_at) && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#00b8cf]" />}
+                {notifications.some((item) => !item.read_at) && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#0B3E8C]" />}
               </button>
-              {notificationsOpen && <div className="absolute right-0 top-12 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-[#cce5e3] bg-white p-3 shadow-xl">
-                <div className="flex items-center justify-between border-b border-[#e4ecea] px-2 pb-2">
-                  <p className="font-bold text-[#183638]">Notifications</p>
-                  <span className="text-xs text-[#71807e]">{notifications.filter((item) => !item.read_at).length} unread</span>
+              {notificationsOpen && <div className="absolute right-0 top-12 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-[#D6DEEA] bg-white p-3 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#D6DEEA] px-2 pb-2">
+                  <p className="font-normal text-[#12243F]">Notifications</p>
+                  <span className="text-xs text-[#64748B]">{notifications.filter((item) => !item.read_at).length} unread</span>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   {notifications.length ? notifications.map((item) => (
-                    <Link key={item.id} to={item.link ?? '#property-alerts'} onClick={() => { void markNotificationRead(item); setNotificationsOpen(false) }} className={`block rounded-lg px-2 py-3 hover:bg-[#eff8f7] ${item.read_at ? '' : 'bg-[#f5fbfb]'}`}>
-                      <p className="text-sm font-bold text-[#183638]">{item.title}</p>
-                      <p className="mt-1 text-xs leading-5 text-[#526b69]">{item.message}</p>
-                      <p className="mt-1 text-[11px] text-[#71807e]">{formatRelativeDate(item.created_at)}</p>
+                    <Link key={item.id} to={item.link ?? '#property-alerts'} onClick={() => { void markNotificationRead(item); setNotificationsOpen(false) }} className={`block rounded-lg px-2 py-3 hover:bg-[#F1F5F9] ${item.read_at ? '' : 'bg-[#F8FAFC]'}`}>
+                      <p className="text-sm font-normal text-[#12243F]">{item.title}</p>
+                      <p className="mt-1 text-xs leading-5 text-[#475569]">{item.message}</p>
+                      <p className="mt-1 text-[11px] text-[#64748B]">{formatRelativeDate(item.created_at)}</p>
                     </Link>
-                  )) : <p className="px-2 py-5 text-center text-sm text-[#71807e]">No notifications yet.</p>}
+                  )) : <p className="px-2 py-5 text-center text-sm text-[#64748B]">No notifications yet.</p>}
                 </div>
               </div>}
             </div>
             <div className="flex items-center gap-2 pl-1">
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-[#b8ddda] bg-[#e5f6f5] text-sm font-black text-[#007f79]">{initial}</span>
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-[#D6DEEA] bg-[#EAF0F8] text-sm font-normal text-[#B71C1C]">{initial}</span>
               <div className="hidden max-w-32 xl:block">
-                <p className="truncate text-sm font-bold leading-tight text-[#183638]">{user?.fullName ?? 'Homelo seeker'}</p>
-                <p className="text-xs leading-tight text-[#71807e]">Property Seeker</p>
+                <p className="truncate text-sm font-normal leading-tight text-[#12243F]">{user?.fullName ?? 'Kaa Africa seeker'}</p>
+                <p className="text-xs leading-tight text-[#64748B]">Property Seeker</p>
               </div>
             </div>
-            <button type="button" aria-label="Toggle dashboard menu" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(!mobileNavOpen)} className="grid h-10 w-10 place-items-center rounded-lg text-[#526b69] hover:bg-[#e5f6f5] md:hidden">
+            <button type="button" aria-label="Toggle dashboard menu" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(!mobileNavOpen)} className="grid h-10 w-10 place-items-center rounded-lg text-[#475569] hover:bg-[#EAF0F8] md:hidden">
               {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {mobileNavOpen && (
-          <nav className="grid gap-1 border-t border-[#e4ecea] bg-white px-4 py-3 md:hidden">
-            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-[#e5f6f5]">Buy and rent homes</Link>
-            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-[#e5f6f5]">Browse projects and agents</Link>
-            <Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-[#e5f6f5]">List property</Link>
-            <button type="button" onClick={signOut} className="rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-[#526b69] hover:bg-[#eff8f7]">Log Out</button>
+          <nav className="grid gap-1 border-t border-[#D6DEEA] bg-white px-4 py-3 md:hidden">
+            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">Buy and rent homes</Link>
+            <Link to="/listings" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">Browse projects and agents</Link>
+            <Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-normal hover:bg-[#EAF0F8]">List property</Link>
+            <button type="button" onClick={signOut} className="rounded-lg px-3 py-2.5 text-left text-sm font-normal text-[#475569] hover:bg-[#F1F5F9]">Log Out</button>
           </nav>
         )}
       </header>
 
       <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col justify-between border-r border-[#e4ecea] bg-white px-4 py-6 md:flex lg:w-64">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col justify-between border-r border-[#D6DEEA] bg-white px-4 py-6 md:flex lg:w-64">
           <div>
-            <div className="border-b border-[#dcebea] px-3 pb-4">
-              <p className="text-[11px] font-bold uppercase tracking-[.12em] text-[#71807e]">Seeker Portal</p>
-              <p className="mt-1 text-lg font-black text-[#007f79]">My Dashboard</p>
+            <div className="border-b border-[#D6DEEA] px-3 pb-4">
+              <p className="text-[11px] font-normal uppercase tracking-[.12em] text-[#64748B]">Seeker Portal</p>
+              <p className="mt-1 text-lg font-normal text-[#B71C1C]">My Dashboard</p>
             </div>
             <nav className="mt-5 space-y-1">
-              <a href="#overview" className="flex items-center gap-3 rounded-r-lg border-l-2 border-[#007f79] bg-[#e5f6f5] py-2.5 pl-3 pr-2 text-sm font-bold text-[#007f79]">
+              <a href="#overview" className="flex items-center gap-3 rounded-r-lg border-l-2 border-[#B71C1C] bg-[#EAF0F8] py-2.5 pl-3 pr-2 text-sm font-normal text-[#B71C1C]">
                 <LayoutDashboard size={18} /><span>Overview</span>
               </a>
-              <a href="#saved-favourites" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#saved-favourites" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <span className="flex items-center gap-3"><Heart size={18} /><span>Saved Favourites</span></span>
-                <span className="rounded-full bg-[#e5f6f5] px-2 py-0.5 text-xs font-bold text-[#007f79]">{savedListings.length}</span>
+                <span className="rounded-full bg-[#EAF0F8] px-2 py-0.5 text-xs font-normal text-[#B71C1C]">{savedListings.length}</span>
               </a>
-              <a href="#my-enquiries" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#my-enquiries" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <span className="flex items-center gap-3"><Inbox size={18} /><span>My Enquiries</span></span>
-                <span className="rounded-full bg-[#e5f6f5] px-2 py-0.5 text-xs font-bold text-[#007f79]">{activeEnquiries.length}</span>
+                <span className="rounded-full bg-[#EAF0F8] px-2 py-0.5 text-xs font-normal text-[#B71C1C]">{activeEnquiries.length}</span>
               </a>
-              <a href="#upcoming-viewings" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#upcoming-viewings" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <span className="flex items-center gap-3"><CalendarDays size={18} /><span>Scheduled Viewings</span></span>
-                <span className="rounded-full bg-[#e5f6f5] px-2 py-0.5 text-xs font-bold text-[#007f79]">{upcomingViewings.length}</span>
+                <span className="rounded-full bg-[#EAF0F8] px-2 py-0.5 text-xs font-normal text-[#B71C1C]">{upcomingViewings.length}</span>
               </a>
-              <a href="#my-bookings" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#my-bookings" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <span className="flex items-center gap-3"><Home size={18} /><span>My Bookings</span></span>
-                <span className="rounded-full bg-[#e5f6f5] px-2 py-0.5 text-xs font-bold text-[#007f79]">{bookings.length}</span>
+                <span className="rounded-full bg-[#EAF0F8] px-2 py-0.5 text-xs font-normal text-[#B71C1C]">{bookings.length}</span>
               </a>
-              <a href="#property-alerts" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#property-alerts" className="flex items-center justify-between rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <span className="flex items-center gap-3"><Bell size={18} /><span>Property Alerts</span></span>
-                <span className="rounded-full bg-[#e5f6f5] px-2 py-0.5 text-xs font-bold text-[#007f79]">{alerts.length}</span>
+                <span className="rounded-full bg-[#EAF0F8] px-2 py-0.5 text-xs font-normal text-[#B71C1C]">{alerts.length}</span>
               </a>
-              <a href="#account-settings" className="flex items-center gap-3 rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-semibold text-[#526b69] transition hover:bg-[#eff8f7] hover:text-[#007f79]">
+              <a href="#account-settings" className="flex items-center gap-3 rounded-r-lg py-2.5 pl-3 pr-2 text-sm font-normal text-[#475569] transition hover:bg-[#F1F5F9] hover:text-[#B71C1C]">
                 <Settings size={18} /><span>Account Settings</span>
               </a>
             </nav>
           </div>
-          <button type="button" onClick={signOut} className="flex items-center gap-3 border-t border-[#dcebea] px-3 pt-5 text-left text-sm font-semibold text-[#526b69] transition hover:text-[#b42318]">
+          <button type="button" onClick={signOut} className="flex items-center gap-3 border-t border-[#D6DEEA] px-3 pt-5 text-left text-sm font-normal text-[#475569] transition hover:text-[#b42318]">
             <LogOut size={18} /><span>Log Out</span>
           </button>
         </aside>
 
         <main className="min-w-0 flex-1 space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-          {notice && <p role="status" className="rounded-lg border border-[#b8d7d4] bg-[#e5f6f5] p-4 text-sm font-semibold text-[#006b63]">{notice}</p>}
+          {notice && <p role="status" className="rounded-lg border border-[#D6DEEA] bg-[#EAF0F8] p-4 text-sm font-normal text-[#971919]">{notice}</p>}
 
           <section id="overview" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-[26px] font-black tracking-tight text-[#183638] sm:text-3xl">Welcome back, {user?.fullName.split(' ')[0] ?? 'there'}</h1>
-              <p className="mt-1 text-sm leading-6 text-[#526b69] sm:text-base">Manage your saved properties, enquiries, and viewing schedule.</p>
+              <h1 className="text-[26px] font-normal tracking-tight text-[#12243F] sm:text-3xl">Welcome back, {user?.fullName.split(' ')[0] ?? 'there'}</h1>
+              <p className="mt-1 text-sm leading-6 text-[#475569] sm:text-base">Manage your saved properties, enquiries, and viewing schedule.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href="#account-settings" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#b8d7d4] bg-white px-3.5 text-sm font-bold text-[#183638] transition hover:bg-[#eff8f7] sm:px-4">
+              <a href="#account-settings" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#D6DEEA] bg-white px-3.5 text-sm font-normal text-[#12243F] transition hover:bg-[#F1F5F9] sm:px-4">
                 <SlidersHorizontal size={16} /><span>Edit Preferences</span>
               </a>
-              <Link to="/listings" className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#007f79] px-3.5 text-sm font-bold text-white transition hover:bg-[#006c67] sm:px-4">
+              <Link to="/listings" className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#B71C1C] px-3.5 text-sm font-normal text-white transition hover:bg-[#971919] sm:px-4">
                 <Search size={16} /><span>Browse Homes</span>
               </Link>
             </div>
@@ -619,14 +619,14 @@ export function PropertySeekerDashboard() {
               { label: 'Scheduled Viewings', value: upcomingViewings.length, detail: 'Active viewing holds', icon: CalendarDays },
               { label: 'Property Alerts', value: alerts.length, detail: 'Saved search notifications', icon: Bell },
             ].map(({ label, value, detail, icon: Icon }) => (
-              <div key={label} className="rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm transition hover:shadow-md">
+              <div key={label} className="rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm transition hover:shadow-md">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#526b69]">{label}</span>
-                  <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#e5f6f5] text-[#007f79]"><Icon size={19} /></span>
+                  <span className="text-sm font-normal text-[#475569]">{label}</span>
+                  <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#EAF0F8] text-[#B71C1C]"><Icon size={19} /></span>
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#183638]">{value}</span>
-                  <span className="text-xs text-[#71807e]">{detail}</span>
+                  <span className="text-3xl font-normal text-[#12243F]">{value}</span>
+                  <span className="text-xs text-[#64748B]">{detail}</span>
                 </div>
               </div>
             ))}
@@ -635,225 +635,225 @@ export function PropertySeekerDashboard() {
           <section id="saved-favourites" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-xl font-black text-[#183638]">Saved Favourites</h2>
-                <p className="mt-1 text-sm text-[#526b69]">Properties you have shortlisted on Homelo</p>
+                <h2 className="text-xl font-normal text-[#12243F]">Saved Favourites</h2>
+                <p className="mt-1 text-sm text-[#475569]">Properties you have shortlisted on Kaa Africa</p>
               </div>
-              <Link to="/listings" className="inline-flex items-center gap-1 text-sm font-bold text-[#007f79] transition hover:text-[#006c67]">
+              <Link to="/listings" className="inline-flex items-center gap-1 text-sm font-normal text-[#B71C1C] transition hover:text-[#971919]">
                 <span>View all {savedListings.length}</span><ArrowRight size={16} />
               </Link>
             </div>
             {savedListings.length ? (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {savedListings.slice(0, 3).map((listing) => (
-                  <article key={listing.id} className="flex flex-col overflow-hidden rounded-xl border border-[#cce5e3] bg-white shadow-sm transition hover:shadow-md">
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#e5f6f5]">
+                  <article key={listing.id} className="flex flex-col overflow-hidden rounded-xl border border-[#D6DEEA] bg-white shadow-sm transition hover:shadow-md">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EAF0F8]">
                       <img src={listing.image} alt={listing.title} className="h-full w-full object-cover" />
-                      <span className="absolute left-3 top-3 rounded-md bg-[#007f79] px-2.5 py-1 text-xs font-bold text-white">To Rent</span>
-                      <button type="button" aria-label={`Remove ${listing.title} from favourites`} onClick={() => void toggleFavorite(listing)} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#007f79] shadow-sm transition hover:scale-105">
+                      <span className="absolute left-3 top-3 rounded-md bg-[#B71C1C] px-2.5 py-1 text-xs font-normal text-white">To Rent</span>
+                      <button type="button" aria-label={`Remove ${listing.title} from favourites`} onClick={() => void toggleFavorite(listing)} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#B71C1C] shadow-sm transition hover:scale-105">
                         <Heart size={18} fill="currentColor" />
                       </button>
                     </div>
                     <div className="flex flex-1 flex-col justify-between space-y-4 p-4">
                       <div>
-                        <p className="text-lg font-black text-[#007f79]">{money(listing.rent)} <span className="text-xs font-normal text-[#71807e]">/ mo</span></p>
-                        <h3 className="mt-1 line-clamp-1 text-base font-bold text-[#183638]">{listing.title}</h3>
-                        <p className="mt-1 flex items-center gap-1 text-sm text-[#526b69]"><MapPin size={14} className="text-[#00a89d]" />{listing.area}</p>
+                        <p className="text-lg font-normal text-[#B71C1C]">{money(listing.rent)} <span className="text-xs font-normal text-[#64748B]">/ mo</span></p>
+                        <h3 className="mt-1 line-clamp-1 text-base font-normal text-[#12243F]">{listing.title}</h3>
+                        <p className="mt-1 flex items-center gap-1 text-sm text-[#475569]"><MapPin size={14} className="text-[#0B3E8C]" />{listing.area}</p>
                       </div>
-                      <div className="flex items-center justify-between border-t border-[#e4ecea] pt-3 text-xs font-medium text-[#526b69]">
+                      <div className="flex items-center justify-between border-t border-[#D6DEEA] pt-3 text-xs font-normal text-[#475569]">
                         <span className="flex items-center gap-1"><BedDouble size={15} />{listing.type}</span>
                         <span className="flex items-center gap-1"><Bath size={15} />Verified listing</span>
                       </div>
-                      <Link to="/listings" className="inline-flex h-10 items-center justify-center rounded-lg bg-[#007f79] text-sm font-bold text-white transition hover:bg-[#006c67]">View Home</Link>
+                      <Link to="/listings" className="inline-flex h-10 items-center justify-center rounded-lg bg-[#B71C1C] text-sm font-normal text-white transition hover:bg-[#971919]">View Home</Link>
                     </div>
                   </article>
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#b8d7d4] bg-white px-6 py-10 text-center">
-                <Heart size={25} className="mx-auto text-[#00a89d]" />
-                <h3 className="mt-3 font-bold text-[#183638]">No saved favourites yet</h3>
-                <p className="mt-1 text-sm text-[#71807e]">Save homes while browsing and they will show up here.</p>
-                <Link to="/listings" className="mt-4 inline-flex rounded-lg bg-[#007f79] px-4 py-2.5 text-sm font-bold text-white">Browse homes</Link>
+              <div className="rounded-xl border border-dashed border-[#D6DEEA] bg-white px-6 py-10 text-center">
+                <Heart size={25} className="mx-auto text-[#0B3E8C]" />
+                <h3 className="mt-3 font-normal text-[#12243F]">No saved favourites yet</h3>
+                <p className="mt-1 text-sm text-[#64748B]">Save homes while browsing and they will show up here.</p>
+                <Link to="/listings" className="mt-4 inline-flex rounded-lg bg-[#B71C1C] px-4 py-2.5 text-sm font-normal text-white">Browse homes</Link>
               </div>
             )}
           </section>
 
           <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div id="my-enquiries" className="flex flex-col rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm lg:col-span-7 sm:p-6">
+            <div id="my-enquiries" className="flex flex-col rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm lg:col-span-7 sm:p-6">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-black text-[#183638]">My Enquiries</h2>
-                  <p className="mt-1 text-xs text-[#526b69]">Recent messages sent to property teams</p>
+                  <h2 className="text-lg font-normal text-[#12243F]">My Enquiries</h2>
+                  <p className="mt-1 text-xs text-[#475569]">Recent messages sent to property teams</p>
                 </div>
-                <Link to="/listings" className="text-sm font-bold text-[#007f79] hover:underline">Browse homes</Link>
+                <Link to="/listings" className="text-sm font-normal text-[#B71C1C] hover:underline">Browse homes</Link>
               </div>
               {enquiries.length ? (
-                <div className="divide-y divide-[#e4ecea]">
+                <div className="divide-y divide-[#D6DEEA]">
                   {enquiries.slice(0, 4).map((enquiry) => (
                     <article key={enquiry.id} className="flex flex-col justify-between gap-3 py-4 first:pt-1 sm:flex-row sm:items-center">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-[#183638]">{enquiry.seller_name}</h3>
-                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${enquiry.status === 'RESPONDED' ? 'bg-[#d5f3ed] text-[#006b63]' : 'bg-[#e5f6f5] text-[#007f79]'}`}>
+                          <h3 className="font-normal text-[#12243F]">{enquiry.seller_name}</h3>
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs font-normal ${enquiry.status === 'RESPONDED' ? 'bg-[#EAF0F8] text-[#971919]' : 'bg-[#EAF0F8] text-[#B71C1C]'}`}>
                             {enquiry.status === 'RESPONDED' ? 'Replied' : enquiry.status === 'CLOSED' ? 'Closed' : 'Pending'}
                           </span>
                         </div>
-                        <p className="text-sm text-[#526b69]">{enquiry.listing_title}</p>
-                        <p className="line-clamp-1 text-xs text-[#71807e]">{formatRelativeDate(enquiry.created_at)} · “{enquiry.message}”</p>
-                        {enquiry.response_message && <p className="mt-2 rounded-lg bg-[#eff8f7] p-2 text-xs text-[#006b63]">Reply: {enquiry.response_message}</p>}
+                        <p className="text-sm text-[#475569]">{enquiry.listing_title}</p>
+                        <p className="line-clamp-1 text-xs text-[#64748B]">{formatRelativeDate(enquiry.created_at)} · “{enquiry.message}”</p>
+                        {enquiry.response_message && <p className="mt-2 rounded-lg bg-[#F1F5F9] p-2 text-xs text-[#971919]">Reply: {enquiry.response_message}</p>}
                       </div>
-                      <Link to={enquiry.source === 'UNIT' ? `/units/${enquiry.property_key}` : '/listings'} className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[#b8d7d4] px-4 text-sm font-semibold text-[#183638] transition hover:bg-[#eff8f7]">View Property</Link>
+                      <Link to={enquiry.source === 'UNIT' ? `/units/${enquiry.property_key}` : '/listings'} className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[#D6DEEA] px-4 text-sm font-normal text-[#12243F] transition hover:bg-[#F1F5F9]">View Property</Link>
                     </article>
                   ))}
                 </div>
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center py-9 text-center">
-                  <Inbox size={24} className="text-[#00a89d]" />
-                  <p className="mt-3 text-sm font-bold text-[#183638]">No enquiries yet</p>
-                  <p className="mt-1 text-xs text-[#71807e]">Contact a property team to start a conversation.</p>
+                  <Inbox size={24} className="text-[#0B3E8C]" />
+                  <p className="mt-3 text-sm font-normal text-[#12243F]">No enquiries yet</p>
+                  <p className="mt-1 text-xs text-[#64748B]">Contact a property team to start a conversation.</p>
                 </div>
               )}
             </div>
 
             <div className="space-y-5 lg:col-span-5">
-              <section id="property-alerts" className="rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm sm:p-6">
+              <section id="property-alerts" className="rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-black text-[#183638]">Property Alerts</h2>
-                    <p className="mt-1 text-xs text-[#526b69]">Saved search notifications on this device</p>
+                    <h2 className="text-lg font-normal text-[#12243F]">Property Alerts</h2>
+                    <p className="mt-1 text-xs text-[#475569]">Saved search notifications on this device</p>
                   </div>
                 </div>
                 <form onSubmit={saveSearch} className="mb-3 flex gap-2">
-                  <input value={alertArea} onChange={(event) => setAlertArea(event.target.value)} placeholder="Area or search criteria" aria-label="Alert search criteria" className="min-w-0 flex-1 rounded-lg border border-[#cce5e3] bg-[#f5fbfb] px-3 py-2 text-sm outline-none focus:border-[#007f79]" />
-                  <button type="submit" className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#007f79] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#006c67]"><span>+ New Alert</span></button>
+                  <input value={alertArea} onChange={(event) => setAlertArea(event.target.value)} placeholder="Area or search criteria" aria-label="Alert search criteria" className="min-w-0 flex-1 rounded-lg border border-[#D6DEEA] bg-[#F8FAFC] px-3 py-2 text-sm outline-none focus:border-[#B71C1C]" />
+                  <button type="submit" className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#B71C1C] px-3 py-2 text-xs font-normal text-white transition hover:bg-[#971919]"><span>+ New Alert</span></button>
                 </form>
                 <div className="space-y-2.5">
                   {alerts.length ? alerts.map((alert) => (
-                    <div key={alert.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#cce5e3] bg-[#f5fbfb] p-3">
+                    <div key={alert.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#D6DEEA] bg-[#F8FAFC] p-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#183638]">{alert.label}</p>
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#d5f3ed] px-2 py-0.5 text-[11px] font-semibold text-[#006b63]"><CheckCircle2 size={12} />{alert.enabled ? 'Alert enabled' : 'Paused'}</span>
+                        <p className="truncate text-sm font-normal text-[#12243F]">{alert.label}</p>
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#EAF0F8] px-2 py-0.5 text-[11px] font-normal text-[#971919]"><CheckCircle2 size={12} />{alert.enabled ? 'Alert enabled' : 'Paused'}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button type="button" role="switch" aria-checked={alert.enabled} aria-label={`${alert.enabled ? 'Pause' : 'Enable'} ${alert.label}`} onClick={() => void toggleAlert(alert)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${alert.enabled ? 'bg-[#007f79]' : 'bg-[#b8c9c7]'}`}>
+                        <button type="button" role="switch" aria-checked={alert.enabled} aria-label={`${alert.enabled ? 'Pause' : 'Enable'} ${alert.label}`} onClick={() => void toggleAlert(alert)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${alert.enabled ? 'bg-[#B71C1C]' : 'bg-[#D6DEEA]'}`}>
                           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${alert.enabled ? 'left-[22px]' : 'left-0.5'}`} />
                         </button>
-                        <button type="button" aria-label={`Delete ${alert.label}`} onClick={() => void deleteAlert(alert.id)} className="rounded px-2 py-1 text-xs font-semibold text-[#71807e] hover:bg-red-50 hover:text-red-700">Delete</button>
+                        <button type="button" aria-label={`Delete ${alert.label}`} onClick={() => void deleteAlert(alert.id)} className="rounded px-2 py-1 text-xs font-normal text-[#64748B] hover:bg-red-50 hover:text-red-700">Delete</button>
                       </div>
                     </div>
-                  )) : <p className="rounded-lg bg-[#f5fbfb] p-3 text-sm text-[#71807e]">Create an alert to keep an eye on new homes in your preferred area.</p>}
+                  )) : <p className="rounded-lg bg-[#F8FAFC] p-3 text-sm text-[#64748B]">Create an alert to keep an eye on new homes in your preferred area.</p>}
                 </div>
               </section>
 
-              <section id="upcoming-viewings" className="rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm sm:p-6">
+              <section id="upcoming-viewings" className="rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="text-lg font-black text-[#183638]">Upcoming Viewings</h2>
-                  <span className="rounded-full bg-[#e5f6f5] px-2.5 py-1 text-xs font-bold text-[#007f79]">{upcomingViewings.length} Active</span>
+                  <h2 className="text-lg font-normal text-[#12243F]">Upcoming Viewings</h2>
+                  <span className="rounded-full bg-[#EAF0F8] px-2.5 py-1 text-xs font-normal text-[#B71C1C]">{upcomingViewings.length} Active</span>
                 </div>
                 {upcomingViewings.length ? (
                   <div className="space-y-2.5">
                     {upcomingViewings.slice(0, 3).map((booking) => (
-                      <div key={booking.id} className="flex items-start gap-3 rounded-lg border border-[#cce5e3] bg-[#eff8f7] p-3">
-                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#007f79] text-white"><CalendarDays size={19} /></div>
+                      <div key={booking.id} className="flex items-start gap-3 rounded-lg border border-[#D6DEEA] bg-[#F1F5F9] p-3">
+                        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#B71C1C] text-white"><CalendarDays size={19} /></div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-[#183638]">{booking.name} · Unit {booking.unit_code}</p>
-                          <p className="mt-1 text-xs text-[#526b69]">{booking.area} · {formatViewingDate(booking.requested_at)}</p>
-                          <span className="mt-1 inline-block text-[11px] font-bold text-[#007f79]">{booking.status}</span>
+                          <p className="truncate text-sm font-normal text-[#12243F]">{booking.name} · Unit {booking.unit_code}</p>
+                          <p className="mt-1 text-xs text-[#475569]">{booking.area} · {formatViewingDate(booking.requested_at)}</p>
+                          <span className="mt-1 inline-block text-[11px] font-normal text-[#B71C1C]">{booking.status}</span>
                         </div>
-                        {booking.status !== 'COMPLETED' && <button type="button" onClick={() => void cancelViewing(booking.id)} className="shrink-0 rounded-lg border border-[#b8d7d4] px-2.5 py-1.5 text-xs font-semibold text-[#526b69] hover:bg-white">Cancel</button>}
+                        {booking.status !== 'COMPLETED' && <button type="button" onClick={() => void cancelViewing(booking.id)} className="shrink-0 rounded-lg border border-[#D6DEEA] px-2.5 py-1.5 text-xs font-normal text-[#475569] hover:bg-white">Cancel</button>}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-lg bg-[#f5fbfb] px-4 py-6 text-center">
-                    <CalendarDays size={22} className="mx-auto text-[#00a89d]" />
-                    <p className="mt-2 text-sm font-semibold text-[#183638]">No upcoming viewings</p>
-                    <p className="mt-1 text-xs text-[#71807e]">Your requested appointments will appear here after you schedule them.</p>
+                  <div className="rounded-lg bg-[#F8FAFC] px-4 py-6 text-center">
+                    <CalendarDays size={22} className="mx-auto text-[#0B3E8C]" />
+                    <p className="mt-2 text-sm font-normal text-[#12243F]">No upcoming viewings</p>
+                    <p className="mt-1 text-xs text-[#64748B]">Your requested appointments will appear here after you schedule them.</p>
                   </div>
                 )}
               </section>
             </div>
           </section>
 
-          <section id="my-bookings" className="scroll-mt-24 rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm sm:p-6">
+          <section id="my-bookings" className="scroll-mt-24 rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-[#183638]">My Bookings</h2>
-                <p className="mt-1 text-sm text-[#526b69]">Track holds and deposit bookings for your account.</p>
+                <h2 className="text-lg font-normal text-[#12243F]">My Bookings</h2>
+                <p className="mt-1 text-sm text-[#475569]">Track holds and deposit bookings for your account.</p>
               </div>
-              <Link to="/my-bookings" className="text-sm font-bold text-[#007f79] hover:underline">View booking details</Link>
+              <Link to="/my-bookings" className="text-sm font-normal text-[#B71C1C] hover:underline">View booking details</Link>
             </div>
-            {bookings.length ? <div className="mt-3 divide-y divide-[#e4ecea]">
+            {bookings.length ? <div className="mt-3 divide-y divide-[#D6DEEA]">
               {bookings.slice(0, 3).map((booking) => (
                 <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div><p className="font-bold text-[#183638]">{booking.name} · Unit {booking.unit_code}</p><p className="mt-1 text-xs text-[#71807e]">{booking.tier.replace('_', ' ')} · {booking.status.replace('_', ' ')}</p></div>
-                  <p className="text-sm font-bold text-[#183638]">{booking.currency} {Number(booking.amount_due).toLocaleString()}</p>
+                  <div><p className="font-normal text-[#12243F]">{booking.name} · Unit {booking.unit_code}</p><p className="mt-1 text-xs text-[#64748B]">{booking.tier.replace('_', ' ')} · {booking.status.replace('_', ' ')}</p></div>
+                  <p className="text-sm font-normal text-[#12243F]">{booking.currency} {Number(booking.amount_due).toLocaleString()}</p>
                 </div>
               ))}
-            </div> : <p className="mt-4 text-sm text-[#71807e]">You have no bookings yet. Browse a home to request a viewing or reserve a unit.</p>}
+            </div> : <p className="mt-4 text-sm text-[#64748B]">You have no bookings yet. Browse a home to request a viewing or reserve a unit.</p>}
           </section>
 
-          <section id="account-settings" className="scroll-mt-24 rounded-xl border border-[#cce5e3] bg-white p-5 shadow-sm sm:p-6">
+          <section id="account-settings" className="scroll-mt-24 rounded-xl border border-[#D6DEEA] bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-5">
-              <h2 className="text-lg font-black text-[#183638]">Account settings</h2>
-              <p className="mt-1 text-sm text-[#526b69]">{user?.email} · Update your profile, password and home-search preferences.</p>
+              <h2 className="text-lg font-normal text-[#12243F]">Account settings</h2>
+              <p className="mt-1 text-sm text-[#475569]">{user?.email} · Update your profile, password and home-search preferences.</p>
             </div>
-            <form onSubmit={saveProfile} className="mb-6 flex flex-col gap-3 border-b border-[#e4ecea] pb-6 sm:flex-row sm:items-end">
-              <label className="flex-1 text-sm font-semibold text-[#526b69]">Full name
-                <input required minLength={2} maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+            <form onSubmit={saveProfile} className="mb-6 flex flex-col gap-3 border-b border-[#D6DEEA] pb-6 sm:flex-row sm:items-end">
+              <label className="flex-1 text-sm font-normal text-[#475569]">Full name
+                <input required minLength={2} maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <button className="rounded-lg border border-[#b8d7d4] px-4 py-2.5 text-sm font-bold text-[#007f79] hover:bg-[#eff8f7]">Update name</button>
+              <button className="rounded-lg border border-[#D6DEEA] px-4 py-2.5 text-sm font-normal text-[#B71C1C] hover:bg-[#F1F5F9]">Update name</button>
             </form>
             <form onSubmit={savePreferences} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <label className="text-sm font-semibold text-[#526b69]">Preferred area
-                <input value={preferences.preferredArea} onChange={(event) => setPreferences({ ...preferences, preferredArea: event.target.value })} placeholder="e.g. Kilimani" className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+              <label className="text-sm font-normal text-[#475569]">Preferred area
+                <input value={preferences.preferredArea} onChange={(event) => setPreferences({ ...preferences, preferredArea: event.target.value })} placeholder="e.g. Kilimani" className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <label className="text-sm font-semibold text-[#526b69]">Minimum budget (KES)
-                <input type="number" min="0" value={preferences.minRent} onChange={(event) => setPreferences({ ...preferences, minRent: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+              <label className="text-sm font-normal text-[#475569]">Minimum budget (KES)
+                <input type="number" min="0" value={preferences.minRent} onChange={(event) => setPreferences({ ...preferences, minRent: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <label className="text-sm font-semibold text-[#526b69]">Maximum budget (KES)
-                <input type="number" min="0" value={preferences.maxRent} onChange={(event) => setPreferences({ ...preferences, maxRent: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+              <label className="text-sm font-normal text-[#475569]">Maximum budget (KES)
+                <input type="number" min="0" value={preferences.maxRent} onChange={(event) => setPreferences({ ...preferences, maxRent: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <label className="text-sm font-semibold text-[#526b69]">Bedrooms
-                <select value={preferences.bedrooms} onChange={(event) => setPreferences({ ...preferences, bedrooms: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] bg-white px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]">
+              <label className="text-sm font-normal text-[#475569]">Bedrooms
+                <select value={preferences.bedrooms} onChange={(event) => setPreferences({ ...preferences, bedrooms: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]">
                   <option value="">Any</option><option value="0">Studio</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option><option value="3">3 bedrooms</option><option value="4">4+ bedrooms</option>
                 </select>
               </label>
-              <label className="text-sm font-semibold text-[#526b69]">Property type
-                <select value={preferences.propertyType} onChange={(event) => setPreferences({ ...preferences, propertyType: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] bg-white px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]">
+              <label className="text-sm font-normal text-[#475569]">Property type
+                <select value={preferences.propertyType} onChange={(event) => setPreferences({ ...preferences, propertyType: event.target.value })} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] bg-white px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]">
                   <option value="">Any type</option><option value="Apartment">Apartment</option><option value="House">House</option><option value="Condo">Condo</option>
                 </select>
               </label>
               <div className="flex items-end">
-                <button disabled={savingPreferences} className="w-full rounded-lg bg-[#007f79] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#006c67] disabled:opacity-60">{savingPreferences ? 'Saving...' : 'Save preferences'}</button>
+                <button disabled={savingPreferences} className="w-full rounded-lg bg-[#B71C1C] px-4 py-2.5 text-sm font-normal text-white transition hover:bg-[#971919] disabled:opacity-60">{savingPreferences ? 'Saving...' : 'Save preferences'}</button>
               </div>
             </form>
-            <form onSubmit={changePassword} className="mt-6 grid gap-4 border-t border-[#e4ecea] pt-6 sm:grid-cols-3">
-              <label className="text-sm font-semibold text-[#526b69]">Current password
-                <input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+            <form onSubmit={changePassword} className="mt-6 grid gap-4 border-t border-[#D6DEEA] pt-6 sm:grid-cols-3">
+              <label className="text-sm font-normal text-[#475569]">Current password
+                <input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <label className="text-sm font-semibold text-[#526b69]">New password
-                <input required minLength={10} type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#cce5e3] px-3 py-2.5 text-[#183638] outline-none focus:border-[#007f79]" />
+              <label className="text-sm font-normal text-[#475569]">New password
+                <input required minLength={10} type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
               </label>
-              <div className="flex items-end"><button className="w-full rounded-lg border border-[#b8d7d4] px-4 py-2.5 text-sm font-bold text-[#007f79] hover:bg-[#eff8f7]">Change password</button></div>
+              <div className="flex items-end"><button className="w-full rounded-lg border border-[#D6DEEA] px-4 py-2.5 text-sm font-normal text-[#B71C1C] hover:bg-[#F1F5F9]">Change password</button></div>
             </form>
           </section>
         </main>
       </div>
 
-      <footer className="mt-auto border-t border-[#e4ecea] bg-white">
+      <footer className="mt-auto border-t border-[#D6DEEA] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-7 text-center sm:flex-row sm:text-left lg:px-8">
           <div className="flex items-center gap-3">
-            <Link to="/" className="text-lg font-black text-[#007f79]">Homelo</Link>
-            <span className="text-xs text-[#71807e]">© {currentYear} Homelo. All rights reserved.</span>
+            <Link to="/" className="text-lg font-normal text-[#B71C1C]">Kaa Africa</Link>
+            <span className="text-xs text-[#64748B]">© {currentYear} Kaa Africa. All rights reserved.</span>
           </div>
-          <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-semibold text-[#526b69]">
-            <Link to="/" className="hover:text-[#007f79]">About Us</Link>
-            <Link to="/listings" className="hover:text-[#007f79]">Buy</Link>
-            <Link to="/listings" className="hover:text-[#007f79]">Rent</Link>
-            <Link to="/listings" className="hover:text-[#007f79]">New Projects</Link>
-            <Link to="/listings" className="hover:text-[#007f79]">Find an Agent</Link>
-            <Link to="/" className="hover:text-[#007f79]">Terms &amp; Privacy</Link>
+          <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-normal text-[#475569]">
+            <Link to="/" className="hover:text-[#B71C1C]">About Us</Link>
+            <Link to="/listings" className="hover:text-[#B71C1C]">Buy</Link>
+            <Link to="/listings" className="hover:text-[#B71C1C]">Rent</Link>
+            <Link to="/listings" className="hover:text-[#B71C1C]">New Projects</Link>
+            <Link to="/listings" className="hover:text-[#B71C1C]">Find an Agent</Link>
+            <Link to="/" className="hover:text-[#B71C1C]">Terms &amp; Privacy</Link>
           </nav>
         </div>
       </footer>

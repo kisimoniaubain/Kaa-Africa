@@ -25,7 +25,7 @@ cron.schedule('*/2 * * * *', () => {
     console.error('Scheduled reconciliation failed', error)
   })
 })
-console.log('Homelo scheduled worker running')
+console.log('Kaa Africa scheduled worker running')
 void reconcile().catch((error: unknown) => {
   console.error('Initial reconciliation failed', error)
 })

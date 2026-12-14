@@ -109,42 +109,42 @@ export function LandlordDashboard({user=currentUser()}: {user:HomeloUser|null}) 
   }
   return (
     <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-      <p className="text-sm font-bold text-[#008f83]">LANDLORD DASHBOARD</p><h1 className="mt-2 text-4xl font-black text-[#007f79]">Welcome, {user?.fullName??'Landlord'}</h1>
-      <p className="mt-2 text-[#748076]">Manage your rental properties and units from your landlord account.</p>
-      {notice&&<p role="status" className="mt-5 rounded-xl bg-[#e5f6f5] p-4 text-sm font-bold text-[#006b63]">{notice}</p>}
+      <p className="text-sm font-normal text-[#0B3E8C]">LANDLORD DASHBOARD</p><h1 className="mt-2 text-4xl font-normal text-[#B71C1C]">Welcome, {user?.fullName??'Landlord'}</h1>
+      <p className="mt-2 text-[#64748B]">Manage your rental properties and units from your landlord account.</p>
+      {notice&&<p role="status" className="mt-5 rounded-xl bg-[#EAF0F8] p-4 text-sm font-normal text-[#971919]">{notice}</p>}
       {error&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <form onSubmit={createProperty} className="rounded-3xl border border-[#cce5e3] bg-white p-6">
-          <h2 className="mb-5 text-xl font-black">Register a rental property</h2>
-          <label className="mb-4 block text-sm font-bold">Property name<input required value={propertyName} onChange={e=>setPropertyName(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
-          <label className="mb-4 block text-sm font-bold">Street address<input required value={propertyAddress} onChange={e=>setPropertyAddress(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Area / city<input required value={area} onChange={e=>setArea(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Property type<select value={propertyType} onChange={e=>setPropertyType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Apartment</option><option>House</option><option>Condo</option><option>Other</option></select></label></div>
-          <button className="mt-5 rounded-xl bg-[#007f79] px-5 py-3 font-bold text-white">Register property</button>
+        <form onSubmit={createProperty} className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
+          <h2 className="mb-5 text-xl font-normal">Register a rental property</h2>
+          <label className="mb-4 block text-sm font-normal">Property name<input required value={propertyName} onChange={e=>setPropertyName(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
+          <label className="mb-4 block text-sm font-normal">Street address<input required value={propertyAddress} onChange={e=>setPropertyAddress(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Area / city<input required value={area} onChange={e=>setArea(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Property type<select value={propertyType} onChange={e=>setPropertyType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Apartment</option><option>House</option><option>Condo</option><option>Other</option></select></label></div>
+          <button className="mt-5 rounded-xl bg-[#B71C1C] px-5 py-3 font-normal text-white">Register property</button>
         </form>
-        <form onSubmit={createUnit} className="rounded-3xl border border-[#cce5e3] bg-white p-6">
-          <h2 className="mb-5 text-xl font-black">Add a rental unit</h2>
-          <label className="mb-4 block text-sm font-bold">Property<select required value={selectedProperty} onChange={e=>setSelectedProperty(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option value="">Choose your property</option>{properties.map(property=><option key={property.id} value={property.id}>{property.name}  -  {property.area}</option>)}</select></label>
-          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Unit code<input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Unit type<select value={unitType} onChange={e=>setUnitType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Studio</option><option>1 Bedroom</option><option>2 Bedroom</option><option>3 Bedroom</option><option>Other</option></select></label></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold">Monthly rent (KES)<input required type="number" min="1" value={rent} onChange={e=>setRent(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-bold">Deposit (KES)<input required type="number" min="0" value={deposit} onChange={e=>setDeposit(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label></div>
-          <button disabled={!properties.length} className="mt-5 rounded-xl bg-[#007f79] px-5 py-3 font-bold text-white disabled:opacity-50">Add unit</button>
+        <form onSubmit={createUnit} className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
+          <h2 className="mb-5 text-xl font-normal">Add a rental unit</h2>
+          <label className="mb-4 block text-sm font-normal">Property<select required value={selectedProperty} onChange={e=>setSelectedProperty(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option value="">Choose your property</option>{properties.map(property=><option key={property.id} value={property.id}>{property.name}  -  {property.area}</option>)}</select></label>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Unit code<input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Unit type<select value={unitType} onChange={e=>setUnitType(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"><option>Studio</option><option>1 Bedroom</option><option>2 Bedroom</option><option>3 Bedroom</option><option>Other</option></select></label></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-normal">Monthly rent (KES)<input required type="number" min="1" value={rent} onChange={e=>setRent(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><label className="text-sm font-normal">Deposit (KES)<input required type="number" min="0" value={deposit} onChange={e=>setDeposit(e.target.value)} className="mt-2 w-full rounded-xl border p-3 font-normal"/></label></div>
+          <button disabled={!properties.length} className="mt-5 rounded-xl bg-[#B71C1C] px-5 py-3 font-normal text-white disabled:opacity-50">Add unit</button>
         </form>
       </div>
-      <section className="mt-8 rounded-3xl border border-[#cce5e3] bg-white p-6"><h2 className="text-xl font-black">Your properties</h2>{loading?<p className="mt-4 text-sm text-[#748076]">Loading properties...</p>:properties.length?properties.map(property=><div key={property.id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4"><div><b>{property.name}</b><p className="text-sm text-[#748076]">{property.address}, {property.area}</p></div><span className="rounded-full bg-[#e5f6f5] px-3 py-2 text-sm font-bold">{property.unit_count} units</span></div>):<p className="mt-4 text-sm text-[#748076]">No properties yet. Register your first rental property above.</p>}</section>
+      <section className="mt-8 rounded-3xl border border-[#D6DEEA] bg-white p-6"><h2 className="text-xl font-normal">Your properties</h2>{loading?<p className="mt-4 text-sm text-[#64748B]">Loading properties...</p>:properties.length?properties.map(property=><div key={property.id} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4"><div><b>{property.name}</b><p className="text-sm text-[#64748B]">{property.address}, {property.area}</p></div><span className="rounded-full bg-[#EAF0F8] px-3 py-2 text-sm font-normal">{property.unit_count} units</span></div>):<p className="mt-4 text-sm text-[#64748B]">No properties yet. Register your first rental property above.</p>}</section>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl border border-[#cce5e3] bg-white p-6">
-          <h2 className="text-xl font-black">Viewing requests</h2>
+        <section className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
+          <h2 className="text-xl font-normal">Viewing requests</h2>
           {viewingRequests.length?viewingRequests.map(viewing=><article key={viewing.id} className="mt-4 border-t pt-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><b>{viewing.name} · Unit {viewing.unit_code}</b><p className="mt-1 text-sm text-[#748076]">{viewing.area} · {new Date(viewing.requested_at).toLocaleString()}</p><p className="mt-1 text-xs text-[#748076]">{viewing.tenant_name} · {viewing.tenant_email}</p>{viewing.message&&<p className="mt-2 text-sm">{viewing.message}</p>}</div><span className="text-xs font-bold text-[#007f79]">{viewing.status}</span></div>
-            {viewing.status==='REQUESTED'&&<div className="mt-3 flex gap-2"><button onClick={()=>void updateViewing(viewing.id,'CONFIRMED')} className="rounded-lg bg-[#007f79] px-3 py-2 text-sm font-bold text-white">Confirm</button><button onClick={()=>void updateViewing(viewing.id,'DECLINED')} className="rounded-lg border px-3 py-2 text-sm font-bold">Decline</button></div>}
-          </article>):<p className="mt-4 text-sm text-[#748076]">New viewing requests will appear here.</p>}
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><b>{viewing.name} · Unit {viewing.unit_code}</b><p className="mt-1 text-sm text-[#64748B]">{viewing.area} · {new Date(viewing.requested_at).toLocaleString()}</p><p className="mt-1 text-xs text-[#64748B]">{viewing.tenant_name} · {viewing.tenant_email}</p>{viewing.message&&<p className="mt-2 text-sm">{viewing.message}</p>}</div><span className="text-xs font-normal text-[#B71C1C]">{viewing.status}</span></div>
+            {viewing.status==='REQUESTED'&&<div className="mt-3 flex gap-2"><button onClick={()=>void updateViewing(viewing.id,'CONFIRMED')} className="rounded-lg bg-[#B71C1C] px-3 py-2 text-sm font-normal text-white">Confirm</button><button onClick={()=>void updateViewing(viewing.id,'DECLINED')} className="rounded-lg border px-3 py-2 text-sm font-normal">Decline</button></div>}
+          </article>):<p className="mt-4 text-sm text-[#64748B]">New viewing requests will appear here.</p>}
         </section>
-        <section className="rounded-3xl border border-[#cce5e3] bg-white p-6">
-          <h2 className="text-xl font-black">Tenant enquiries</h2>
+        <section className="rounded-3xl border border-[#D6DEEA] bg-white p-6">
+          <h2 className="text-xl font-normal">Tenant enquiries</h2>
           {unitEnquiries.length?unitEnquiries.map(enquiry=><article key={enquiry.id} className="mt-4 border-t pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><b>{enquiry.property_name} · Unit {enquiry.unit_code}</b><span className="text-xs font-bold text-[#007f79]">{enquiry.status}</span></div>
-            <p className="mt-1 text-sm text-[#748076]">{enquiry.tenant_name} · {enquiry.tenant_email}</p><p className="mt-2 text-sm">{enquiry.message}</p>
-            {enquiry.status==='NEW'?<form onSubmit={event=>void replyToEnquiry(event,enquiry.id)} className="mt-3"><textarea required minLength={2} maxLength={2000} value={replyDrafts[enquiry.id]??''} onChange={event=>setReplyDrafts(current=>({...current,[enquiry.id]:event.target.value}))} placeholder="Write a reply..." className="w-full rounded-xl border p-3 text-sm"/><button className="mt-2 rounded-lg bg-[#007f79] px-3 py-2 text-sm font-bold text-white">Send reply</button></form>:null}
-          </article>):<p className="mt-4 text-sm text-[#748076]">Renter messages will appear here.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2"><b>{enquiry.property_name} · Unit {enquiry.unit_code}</b><span className="text-xs font-normal text-[#B71C1C]">{enquiry.status}</span></div>
+            <p className="mt-1 text-sm text-[#64748B]">{enquiry.tenant_name} · {enquiry.tenant_email}</p><p className="mt-2 text-sm">{enquiry.message}</p>
+            {enquiry.status==='NEW'?<form onSubmit={event=>void replyToEnquiry(event,enquiry.id)} className="mt-3"><textarea required minLength={2} maxLength={2000} value={replyDrafts[enquiry.id]??''} onChange={event=>setReplyDrafts(current=>({...current,[enquiry.id]:event.target.value}))} placeholder="Write a reply..." className="w-full rounded-xl border p-3 text-sm"/><button className="mt-2 rounded-lg bg-[#B71C1C] px-3 py-2 text-sm font-normal text-white">Send reply</button></form>:null}
+          </article>):<p className="mt-4 text-sm text-[#64748B]">Renter messages will appear here.</p>}
         </section>
       </div>
     </main>

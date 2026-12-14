@@ -13,7 +13,7 @@ const port = Number(process.env.PORT ?? 4000)
 
 async function startServer() {
   await pool.query('SELECT 1')
-  const server = app.listen(port, () => console.log(`Homelo API listening on http://localhost:${port}`))
+  const server = app.listen(port, () => console.log(`Kaa Africa API listening on http://localhost:${port}`))
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
