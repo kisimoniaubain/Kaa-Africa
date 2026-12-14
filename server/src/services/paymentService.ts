@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { ClientSession, Document } from 'mongodb'
-import { getMongoClient, getMongoDb } from '../db/mongo.js'
+import type { PoolClient } from 'pg'
+import { pool } from '../db/pool.js'
 
 export function normalizeMpesaPhone(phone: string) {
   const digits = phone.replace(/\D/g, '')
@@ -11,8 +11,7 @@ export function normalizeMpesaPhone(phone: string) {
 }
 
 export function eastAfricaTimestamp(date = new Date()) {
-  const utc = date.getTime()
-  return new Date(utc + 3 * 60 * 60 * 1000).toISOString()
+  return new Date(date.getTime() + 3 * 60 * 60 * 1000).toISOString()
 }
 
 export async function createPaymentIntent(input: {
@@ -21,75 +20,66 @@ export async function createPaymentIntent(input: {
   idempotencyKey: string
   phone?: string
 }) {
-  const database = getMongoDb()
-  const client = getMongoClient()
-  const session = client.startSession()
-  let intent: Document | undefined
-
+  const client = await pool.connect()
   try {
-    await session.withTransaction(async () => {
-      const intents = database.collection('payment_intents')
-      const existing = await intents.findOne(
-        { idempotency_key: input.idempotencyKey },
-        { session },
-      )
-      if (existing) {
-        if (existing.booking_id !== input.bookingId || existing.provider !== input.provider) {
-          throw new Error('IDEMPOTENCY_KEY_REUSED')
-        }
-        intent = existing
-        return
-      }
-
-      const booking = await database.collection('bookings').findOne(
-        { id: input.bookingId, status: 'AWAITING_PAYMENT' },
-        { session },
-      )
-      if (!booking) throw new Error('BOOKING_NOT_PAYABLE')
-      if (booking.hold_expires_at && new Date(booking.hold_expires_at) <= new Date()) {
-        throw new Error('HOLD_EXPIRED')
-      }
-
-      const now = new Date()
-      const providerMerchantRef = `${input.provider}-${randomUUID()}`
-      intent = {
-        id: randomUUID(),
-        booking_id: input.bookingId,
-        provider: input.provider,
-        provider_merchant_ref: providerMerchantRef,
-        idempotency_key: input.idempotencyKey,
-        amount: Number(booking.amount_due),
-        currency: booking.currency,
-        status: 'PENDING',
-        created_at: now,
-        updated_at: now,
-      }
-      await intents.insertOne(intent, { session })
-      await database.collection('booking_events').insertOne({
-        id: randomUUID(),
-        booking_id: input.bookingId,
-        event_type: 'PAYMENT_INITIATED',
-        payload: {
-          provider: input.provider,
-          phone: input.phone ? normalizeMpesaPhone(input.phone) : undefined,
-          merchantRef: providerMerchantRef,
-          eastAfricaTimestamp: eastAfricaTimestamp(),
-        },
-        created_at: now,
-      }, { session })
-    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
-    return intent
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 11000) {
-      const existing = await database.collection('payment_intents').findOne({
-        idempotency_key: input.idempotencyKey,
-      })
-      if (existing?.booking_id === input.bookingId && existing.provider === input.provider) return existing
-      throw new Error('IDEMPOTENCY_KEY_REUSED')
+    await client.query('BEGIN')
+    const bookingResult = await client.query(
+      `SELECT * FROM bookings
+       WHERE id=$1 AND status='AWAITING_PAYMENT'
+       FOR UPDATE`,
+      [input.bookingId],
+    )
+    if (bookingResult.rowCount !== 1) throw new Error('BOOKING_NOT_PAYABLE')
+    const booking = bookingResult.rows[0]
+    if (booking.hold_expires_at && new Date(booking.hold_expires_at) <= new Date()) {
+      throw new Error('HOLD_EXPIRED')
     }
+
+    const existing = await client.query(
+      'SELECT * FROM payment_intents WHERE idempotency_key=$1',
+      [input.idempotencyKey],
+    )
+    if (existing.rowCount) {
+      const intent = existing.rows[0]
+      if (intent.booking_id !== input.bookingId || intent.provider !== input.provider) {
+        throw new Error('IDEMPOTENCY_KEY_REUSED')
+      }
+      await client.query('COMMIT')
+      return intent
+    }
+
+    const providerMerchantRef = `${input.provider}-${randomUUID()}`
+    const result = await client.query(
+      `INSERT INTO payment_intents
+       (booking_id,provider,provider_merchant_ref,idempotency_key,amount,currency,status)
+       VALUES($1,$2,$3,$4,$5,$6,'PENDING')
+       RETURNING *`,
+      [
+        input.bookingId,
+        input.provider,
+        providerMerchantRef,
+        input.idempotencyKey,
+        booking.amount_due,
+        booking.currency,
+      ],
+    )
+    await client.query(
+      `INSERT INTO booking_events(booking_id,event_type,payload)
+       VALUES($1,'PAYMENT_INITIATED',$2::jsonb)`,
+      [input.bookingId, JSON.stringify({
+        provider: input.provider,
+        phone: input.phone ? normalizeMpesaPhone(input.phone) : undefined,
+        merchantRef: providerMerchantRef,
+        eastAfricaTimestamp: eastAfricaTimestamp(),
+      })],
+    )
+    await client.query('COMMIT')
+    return result.rows[0]
+  } catch (error) {
+    await client.query('ROLLBACK')
     throw error
   } finally {
-    await session.endSession()
+    client.release()
   }
 }
 
@@ -101,108 +91,79 @@ export async function processSuccessfulPayment(input: {
   currency: string
   rawCallbackPayload: object
 }) {
-  const database = getMongoDb()
-  const client = getMongoClient()
-  const session = client.startSession()
-  let outcome: Document | undefined
+  const client = await pool.connect()
   let amountMismatch = false
-
+  let outcome: Record<string, unknown> | undefined
   try {
-    await session.withTransaction(async () => {
-      const intents = database.collection('payment_intents')
-      const intent = await intents.findOne(
-        { idempotency_key: input.intentIdempotencyKey },
-        { session },
-      )
-      if (!intent) throw new Error('INTENT_NOT_FOUND')
-      if (intent.status === 'SUCCEEDED') {
-        outcome = intent
-        return
-      }
+    await client.query('BEGIN')
+    const intentResult = await client.query(
+      `SELECT pi.*,b.unit_id,b.status AS booking_status,b.hold_expires_at
+       FROM payment_intents pi
+       JOIN bookings b ON b.id=pi.booking_id
+       WHERE pi.idempotency_key=$1
+       FOR UPDATE OF pi,b`,
+      [input.intentIdempotencyKey],
+    )
+    if (intentResult.rowCount !== 1) throw new Error('INTENT_NOT_FOUND')
+    const intent = intentResult.rows[0]
 
-      const booking = await database.collection('bookings').findOne(
-        { id: intent.booking_id },
-        { session },
-      )
-      if (!booking) throw new Error('BOOKING_NOT_FOUND')
+    if (intent.status === 'SUCCEEDED') {
+      await client.query('COMMIT')
+      return intent
+    }
 
-      const now = new Date()
-      if (Number(intent.amount) !== Number(input.amount) || intent.currency !== input.currency) {
-        await intents.updateOne(
-          { id: intent.id },
-          {
-            $set: {
-              status: 'FAILED',
-              raw_callback_payload: input.rawCallbackPayload,
-              callback_received_at: now,
-              updated_at: now,
-            },
-          },
-          { session },
-        )
-        await database.collection('booking_events').insertOne({
-          id: randomUUID(),
-          booking_id: intent.booking_id,
-          event_type: 'PAYMENT_REJECTED',
-          payload: { reason: 'AMOUNT_OR_CURRENCY_MISMATCH' },
-          created_at: now,
-        }, { session })
-        amountMismatch = true
-        outcome = intent
-        return
-      }
-
-      if (booking.status !== 'AWAITING_PAYMENT' ||
-          (booking.hold_expires_at && new Date(booking.hold_expires_at) <= now)) {
-        await intents.updateOne(
-          { id: intent.id },
-          {
-            $set: {
-              status: 'FAILED',
-              raw_callback_payload: input.rawCallbackPayload,
-              callback_received_at: now,
-              updated_at: now,
-            },
-          },
-          { session },
-        )
-        outcome = { ...intent, routedTo: 'LATE_PAYMENT_REFUND_REVIEW' }
-        return
-      }
-
-      await intents.updateOne(
-        { id: intent.id },
-        {
-          $set: {
-            status: 'SUCCEEDED',
-            ...(input.providerMerchantRef
-              ? { provider_merchant_ref: input.providerMerchantRef }
-              : {}),
-            provider_receipt_no: input.providerReceiptNo,
-            raw_callback_payload: input.rawCallbackPayload,
-            callback_received_at: now,
-            updated_at: now,
-          },
-        },
-        { session },
+    if (Number(intent.amount) !== Number(input.amount) || intent.currency !== input.currency) {
+      await client.query(
+        `UPDATE payment_intents
+         SET status='FAILED',raw_callback_payload=$2,callback_received_at=NOW(),updated_at=NOW()
+         WHERE id=$1`,
+        [intent.id, input.rawCallbackPayload],
       )
-      await database.collection('bookings').updateOne(
-        { id: booking.id, status: 'AWAITING_PAYMENT' },
-        { $set: { status: 'HELD_IN_ESCROW', active_lock: true, updated_at: now } },
-        { session },
+      await client.query(
+        `INSERT INTO booking_events(booking_id,event_type,payload)
+         VALUES($1,'PAYMENT_REJECTED',$2::jsonb)`,
+        [intent.booking_id, JSON.stringify({ reason: 'AMOUNT_OR_CURRENCY_MISMATCH' })],
       )
-      await recordEscrowLedger(session, booking.id, input.amount, input.currency)
-      await database.collection('booking_events').insertOne({
-        id: randomUUID(),
-        booking_id: booking.id,
-        event_type: 'PAYMENT_HELD_IN_ESCROW',
-        payload: { receipt: input.providerReceiptNo, amount: input.amount },
-        created_at: now,
-      }, { session })
+      amountMismatch = true
+      await client.query('COMMIT')
+    } else if (intent.booking_status !== 'AWAITING_PAYMENT' ||
+      (intent.hold_expires_at && new Date(intent.hold_expires_at) <= new Date())) {
+      await client.query(
+        `UPDATE payment_intents
+         SET status='FAILED',raw_callback_payload=$2,callback_received_at=NOW(),updated_at=NOW()
+         WHERE id=$1`,
+        [intent.id, input.rawCallbackPayload],
+      )
+      await client.query('COMMIT')
+      outcome = { ...intent, routedTo: 'LATE_PAYMENT_REFUND_REVIEW' }
+    } else {
+      await client.query(
+        `UPDATE payment_intents
+         SET status='SUCCEEDED',
+             provider_merchant_ref=COALESCE($2,provider_merchant_ref),
+             provider_receipt_no=$3,raw_callback_payload=$4,
+             callback_received_at=NOW(),updated_at=NOW()
+         WHERE id=$1`,
+        [intent.id, input.providerMerchantRef ?? null, input.providerReceiptNo, input.rawCallbackPayload],
+      )
+      await client.query(
+        `UPDATE bookings SET status='HELD_IN_ESCROW',updated_at=NOW() WHERE id=$1`,
+        [intent.booking_id],
+      )
+      await recordEscrowLedger(client, intent.booking_id, input.amount, input.currency)
+      await client.query(
+        `INSERT INTO booking_events(booking_id,event_type,payload)
+         VALUES($1,'PAYMENT_HELD_IN_ESCROW',$2::jsonb)`,
+        [intent.booking_id, JSON.stringify({ receipt: input.providerReceiptNo, amount: input.amount })],
+      )
+      await client.query('COMMIT')
       outcome = { ...intent, status: 'SUCCEEDED' }
-    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
+    }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
   } finally {
-    await session.endSession()
+    client.release()
   }
 
   if (amountMismatch) throw new Error('PAYMENT_AMOUNT_MISMATCH')
@@ -211,53 +172,31 @@ export async function processSuccessfulPayment(input: {
 }
 
 async function recordEscrowLedger(
-  session: ClientSession,
+  client: PoolClient,
   bookingId: string,
   amount: number,
   currency: string,
 ) {
-  const database = getMongoDb()
-  const accounts = await database.collection('ledger_accounts')
-    .find({ code: { $in: ['ESCROW', 'PROCESSOR_CLEARING'] }, currency }, { session })
-    .toArray()
-  const escrow = accounts.find((account) => account.code === 'ESCROW')
-  const clearing = accounts.find((account) => account.code === 'PROCESSOR_CLEARING')
+  const groupId = randomUUID()
+  const accounts = await client.query(
+    `SELECT id,code FROM ledger_accounts
+     WHERE code IN ('ESCROW','PROCESSOR_CLEARING') AND currency=$1`,
+    [currency],
+  )
+  const escrow = accounts.rows.find((row) => row.code === 'ESCROW')
+  const clearing = accounts.rows.find((row) => row.code === 'PROCESSOR_CLEARING')
   if (!escrow || !clearing) throw new Error('LEDGER_ACCOUNTS_MISSING')
 
-  const groupId = randomUUID()
-  const now = new Date()
-  const cents = Math.round(amount * 100)
-  await database.collection('ledger_entries').insertMany([
-    {
-      id: randomUUID(),
-      account_id: escrow.id,
-      booking_id: bookingId,
-      transaction_group_id: groupId,
-      direction: 'DEBIT',
-      amount,
-      currency,
-      metadata: {},
-      created_at: now,
-    },
-    {
-      id: randomUUID(),
-      account_id: clearing.id,
-      booking_id: bookingId,
-      transaction_group_id: groupId,
-      direction: 'CREDIT',
-      amount,
-      currency,
-      metadata: {},
-      created_at: now,
-    },
-  ], { session })
-
-  const entries = await database.collection('ledger_entries')
-    .find({ transaction_group_id: groupId }, { session })
-    .toArray()
-  const balanceCents = entries.reduce(
-    (balance, entry) => balance + (entry.direction === 'DEBIT' ? 1 : -1) * Math.round(Number(entry.amount) * 100),
-    0,
+  await client.query(
+    `INSERT INTO ledger_entries
+     (account_id,booking_id,transaction_group_id,direction,amount,currency)
+     VALUES($1,$2,$3,'DEBIT',$4,$5),($6,$2,$3,'CREDIT',$4,$5)`,
+    [escrow.id, bookingId, groupId, amount, currency, clearing.id],
   )
-  if (balanceCents !== 0 || cents <= 0) throw new Error('LEDGER_NOT_BALANCED')
+  const balance = await client.query(
+    `SELECT COALESCE(SUM(CASE WHEN direction='DEBIT' THEN amount ELSE -amount END),0) AS balance
+     FROM ledger_entries WHERE transaction_group_id=$1`,
+    [groupId],
+  )
+  if (Number(balance.rows[0].balance) !== 0) throw new Error('LEDGER_NOT_BALANCED')
 }

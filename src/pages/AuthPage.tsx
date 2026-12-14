@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Home } from 'lucide-react'
-import { notifyAuthChange } from '../lib/session'
+import { notifyAuthChange, type HomeloRole } from '../lib/session'
+import { dashboardPathForRole } from '../lib/dashboardRoutes'
 
 export function AuthPage({ mode }: { mode:'login'|'register' }) {
-  const [role,setRole]=useState<'TENANT'|'LANDLORD'|'LAND_SELLER'>('TENANT')
+  const [role,setRole]=useState<Exclude<HomeloRole, 'ADMIN'>>('TENANT')
   const [fullName,setFullName]=useState('')
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
@@ -21,7 +22,15 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(mode==='register'?{fullName,email,password,role}:{email,password}),
       })
-      const data=await response.json()
+      let data: { error?: string; token?: string; user?: { id: string; fullName: string; email: string; role: HomeloRole }; welcomeEmailStatus?: string }
+      try {
+        data=await response.json()
+      } catch {
+        if (response.status===502 || response.status===503 || response.status===504) {
+          throw new Error('Homelo account service is unavailable. Please ensure the backend and database are running.')
+        }
+        throw new Error('Homelo received an invalid response. Please try again shortly.')
+      }
       if(!response.ok) {
         const messages: Record<string,string> = {
           EMAIL_ALREADY_REGISTERED: 'An account already uses this email. Please sign in instead.',
@@ -29,19 +38,21 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
           INVALID_REQUEST: 'Check the required fields and try again.',
           REGISTRATION_FAILED: 'We could not create your account. Please try again.',
         }
-        throw new Error(messages[data.error] ?? 'Unable to sign in. Please try again.')
+        throw new Error((data.error ? messages[data.error] : undefined) ?? 'Unable to sign in. Please try again.')
       }
-      localStorage.setItem('homelo.token',data.token)
-      localStorage.setItem('homelo.user',JSON.stringify(data.user))
+      const token=data.token
+      const user=data.user
+      if (!token || !user) throw new Error('Homelo received an invalid account response. Please try again.')
+      localStorage.setItem('homelo.token',token)
+      localStorage.setItem('homelo.user',JSON.stringify(user))
       notifyAuthChange()
       if(mode==='register') {
         const notice=data.welcomeEmailStatus==='SENT'
-          ? `Welcome email sent to ${data.user.email}.`
-          : `Your account is ready. A welcome email is queued for ${data.user.email}.`
+          ? `Welcome email sent to ${user.email}.`
+          : `Your account is ready. A welcome email is queued for ${user.email}.`
         sessionStorage.setItem('homelo.welcome-notice',notice)
       }
-      const destination=data.user.role==='ADMIN'?'/owner':data.user.role==='LAND_SELLER'?'/seller-dashboard':data.user.role==='LANDLORD'?'/dashboard':'/my-bookings'
-      navigate(destination)
+      navigate(dashboardPathForRole(user.role))
     } catch (requestError) {
       setError(requestError instanceof TypeError
         ? 'Homelo could not reach the account service. Please try again shortly.'
@@ -59,9 +70,12 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
         <h1 className="text-3xl font-black text-[#007f79]">{mode==='login'?'Welcome back':'Create your account'}</h1>
         {mode==='register' && <p className="mt-2 text-sm text-[#748076]">Choose an account type for how you'll use Homelo.</p>}
         <form onSubmit={submit}>
-          {mode==='register' && <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3">{([
-            ['TENANT','Rent a home'],
-            ['LANDLORD','Manage rentals'],
+          {mode==='register' && <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">{([
+            ['TENANT','Property seeker'],
+            ['LANDLORD','Property owner'],
+            ['PROPERTY_SELLER','Property seller'],
+            ['REAL_ESTATE_AGENT','Real estate agent'],
+            ['REAL_ESTATE_AGENCY','Real estate agency'],
             ['LAND_SELLER','Sell land'],
           ] as const).map(([value,label])=><button type="button" key={value} onClick={()=>setRole(value)} className={`rounded-xl border px-3 py-3 text-xs font-bold ${role===value?'border-[#007f79] bg-[#e5f6f5] text-[#007f79]':'border-[#cce5e3]'}`}>{label}</button>)}</div>}
           {mode==='register' && <label className="mt-5 block text-sm font-bold">Your name<input required minLength={2} autoComplete="name" value={fullName} onChange={(event)=>setFullName(event.target.value)} className="mt-2 w-full rounded-xl border border-[#cce5e3] px-4 py-3"/></label>}

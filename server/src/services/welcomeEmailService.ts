@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import nodemailer from 'nodemailer'
-import type { ClientSession } from 'mongodb'
-import { getMongoDb } from '../db/mongo.js'
+import type { PoolClient } from 'pg'
+import { pool } from '../db/pool.js'
 
 type WelcomeEmailStatus = 'SENT' | 'QUEUED'
 
@@ -40,24 +39,14 @@ export async function createWelcomeEmail(input: {
   userId: string
   email: string
   fullName: string
-}, session?: ClientSession) {
-  const now = new Date()
-  const id = randomUUID()
-  await getMongoDb().collection('email_outbox').insertOne({
-    id,
-    user_id: input.userId,
-    email_type: 'WELCOME',
-    recipient_email: input.email,
-    recipient_name: input.fullName,
-    status: 'PENDING',
-    attempt_count: 0,
-    next_attempt_at: now,
-    last_error: null,
-    created_at: now,
-    updated_at: now,
-    sent_at: null,
-  }, { session })
-  return id
+}, client: PoolClient) {
+  const result = await client.query(
+    `INSERT INTO email_outbox(user_id,email_type,recipient_email,recipient_name)
+     VALUES($1,'WELCOME',$2,$3)
+     RETURNING id`,
+    [input.userId, input.email, input.fullName],
+  )
+  return result.rows[0].id as string
 }
 
 export async function deliverWelcomeEmail(outboxId: string): Promise<WelcomeEmailStatus> {
@@ -67,18 +56,14 @@ export async function deliverWelcomeEmail(outboxId: string): Promise<WelcomeEmai
     return 'QUEUED'
   }
 
-  const outbox = getMongoDb().collection('email_outbox')
-  const now = new Date()
-  const claim = await outbox.updateOne(
-    { id: outboxId, status: 'PENDING', next_attempt_at: { $lte: now } },
-    {
-      $set: { status: 'PROCESSING', updated_at: now },
-      $inc: { attempt_count: 1 },
-    },
+  const claim = await pool.query(
+    `UPDATE email_outbox
+     SET status='PROCESSING',attempt_count=attempt_count+1,updated_at=NOW()
+     WHERE id=$1 AND status='PENDING' AND next_attempt_at <= NOW()
+     RETURNING id,recipient_email,recipient_name,attempt_count`,
+    [outboxId],
   )
-  if (claim.matchedCount !== 1) return 'QUEUED'
-
-  const message = await outbox.findOne({ id: outboxId, status: 'PROCESSING' })
+  const message = claim.rows[0]
   if (!message) return 'QUEUED'
 
   const transporter = nodemailer.createTransport({
@@ -100,27 +85,27 @@ export async function deliverWelcomeEmail(outboxId: string): Promise<WelcomeEmai
       text: `Welcome to Homelo, ${message.recipient_name}! Your account is ready. Find a home, review clear costs, and book with confidence.`,
       html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;color:#123b3b"><h1 style="color:#007f79">Welcome to Homelo, ${name}!</h1><p>Your account is ready. Find a home, review clear costs, and book with confidence.</p><p style="color:#5e7472">Your deposit stays protected until handover is confirmed.</p><p style="margin-top:32px">The Homelo team</p></div>`,
     })
-    await outbox.updateOne(
-      { id: outboxId, status: 'PROCESSING' },
-      { $set: { status: 'SENT', sent_at: new Date(), last_error: null, updated_at: new Date() } },
+    await pool.query(
+      `UPDATE email_outbox
+       SET status='SENT',sent_at=NOW(),last_error=NULL,updated_at=NOW()
+       WHERE id=$1`,
+      [message.id],
     )
     return 'SENT'
   } catch (error) {
-    const messageText = error instanceof Error ? error.message.slice(0, 1000) : 'Unknown SMTP delivery error'
+    const messageText = error instanceof Error
+      ? error.message.slice(0, 1000)
+      : 'Unknown SMTP delivery error'
     const exhausted = message.attempt_count >= 8
     const retrySeconds = Math.min(3600, 30 * (2 ** (message.attempt_count - 1)))
-    await outbox.updateOne(
-      { id: outboxId, status: 'PROCESSING' },
-      {
-        $set: {
-          status: exhausted ? 'FAILED' : 'PENDING',
-          last_error: messageText,
-          next_attempt_at: new Date(Date.now() + retrySeconds * 1000),
-          updated_at: new Date(),
-        },
-      },
+    await pool.query(
+      `UPDATE email_outbox
+       SET status=$2,last_error=$3,
+           next_attempt_at=NOW() + ($4 * INTERVAL '1 second'),updated_at=NOW()
+       WHERE id=$1`,
+      [message.id, exhausted ? 'FAILED' : 'PENDING', messageText, retrySeconds],
     )
-    console.error(`Welcome email delivery failed for outbox ${outboxId}: ${messageText}`)
+    console.error(`Welcome email delivery failed for outbox ${message.id}: ${messageText}`)
     return 'QUEUED'
   } finally {
     transporter.close()
@@ -128,19 +113,18 @@ export async function deliverWelcomeEmail(outboxId: string): Promise<WelcomeEmai
 }
 
 export async function processPendingWelcomeEmails() {
-  const outbox = getMongoDb().collection('email_outbox')
-  const staleBefore = new Date(Date.now() - 15 * 60_000)
-  await outbox.updateMany(
-    { status: 'PROCESSING', updated_at: { $lt: staleBefore } },
-    { $set: { status: 'PENDING', updated_at: new Date() } },
+  await pool.query(
+    `UPDATE email_outbox SET status='PENDING',updated_at=NOW()
+     WHERE status='PROCESSING' AND updated_at < NOW() - INTERVAL '15 minutes'`,
   )
-  const pending = await outbox.find(
-    { status: 'PENDING', next_attempt_at: { $lte: new Date() } },
-    { projection: { id: 1 }, sort: { created_at: 1 }, limit: 20 },
-  ).toArray()
+  const pending = await pool.query(
+    `SELECT id FROM email_outbox
+     WHERE status='PENDING' AND next_attempt_at <= NOW()
+     ORDER BY created_at LIMIT 20`,
+  )
   let sent = 0
-  for (const row of pending) {
+  for (const row of pending.rows) {
     if (await deliverWelcomeEmail(row.id) === 'SENT') sent++
   }
-  return { checked: pending.length, sent }
+  return { checked: pending.rowCount ?? 0, sent }
 }

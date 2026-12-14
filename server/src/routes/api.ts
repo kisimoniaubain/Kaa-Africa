@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { getMongoClient, getMongoDb } from '../db/mongo.js'
+import { pool } from '../db/pool.js'
 import { getJwtSecret, requireAuth, requireRole } from '../middleware/auth.js'
 import { createBooking } from '../services/bookingService.js'
 import { createPaymentIntent, processSuccessfulPayment } from '../services/paymentService.js'
@@ -12,8 +11,8 @@ import { createWelcomeEmail, deliverWelcomeEmail } from '../services/welcomeEmai
 export const api = Router()
 
 api.get('/health', async (_req, res) => {
-  await getMongoDb().command({ ping: 1 })
-  res.json({ ok: true, service: 'homelo-api', database: 'mongodb' })
+  await pool.query('SELECT 1')
+  res.json({ ok: true, service: 'homelo-api', database: 'postgresql' })
 })
 
 api.post('/auth/register', async (req, res) => {
@@ -21,54 +20,67 @@ api.post('/auth/register', async (req, res) => {
     fullName: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(254),
     password: z.string().min(10).max(128),
-    role: z.enum(['TENANT', 'LANDLORD', 'LAND_SELLER']),
+    role: z.enum(['TENANT', 'LANDLORD', 'LAND_SELLER', 'PROPERTY_SELLER', 'REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY']),
   }).safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
-  const jwtSecret = getJwtSecret()
-  const database = getMongoDb()
-  const session = getMongoClient().startSession()
-  const user = {
-    id: randomUUID(),
-    full_name: parsed.data.fullName,
-    email: parsed.data.email.toLowerCase(),
-    password_hash: await bcrypt.hash(parsed.data.password, 12),
-    role: parsed.data.role,
-    is_active: true,
-    created_at: new Date(),
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
   }
-  let outboxId = ''
 
+  const client = await pool.connect()
+  let user: { id: string; full_name: string; email: string; role: string }
+  let outboxId: string
   try {
-    await session.withTransaction(async () => {
-      await database.collection('users').insertOne(user, { session })
-      if (user.role === 'LANDLORD') {
-        await database.collection('landlord_profiles').insertOne({
-          id: randomUUID(),
-          user_id: user.id,
-          verification_status: 'PENDING',
-          verified_at: null,
-          payout_account_ref: null,
-        }, { session })
-      }
-      outboxId = await createWelcomeEmail({
-        userId: user.id,
-        email: user.email,
-        fullName: user.full_name,
-      }, session)
-    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } })
+    await client.query('BEGIN')
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12)
+    const result = await client.query(
+      `INSERT INTO users(full_name,email,password_hash,role)
+       VALUES($1,$2,$3,$4)
+       RETURNING id,full_name,email,role`,
+      [
+        parsed.data.fullName,
+        parsed.data.email.toLowerCase(),
+        passwordHash,
+        parsed.data.role,
+      ],
+    )
+    user = result.rows[0]
+    if (user.role === 'LANDLORD') {
+      await client.query('INSERT INTO landlord_profiles(user_id) VALUES($1)', [user.id])
+    } else if (user.role === 'PROPERTY_SELLER') {
+      await client.query('INSERT INTO property_seller_profiles(user_id) VALUES($1)', [user.id])
+    } else if (user.role === 'REAL_ESTATE_AGENT') {
+      await client.query('INSERT INTO agent_profiles(user_id) VALUES($1)', [user.id])
+    } else if (user.role === 'REAL_ESTATE_AGENCY') {
+      const agency = await client.query(
+        'INSERT INTO agencies(owner_user_id,name) VALUES($1,$2) RETURNING id',
+        [user.id, parsed.data.fullName],
+      )
+      await client.query(
+        `INSERT INTO agency_members(agency_id,user_id,member_role)
+         VALUES($1,$2,'OWNER')`,
+        [agency.rows[0].id, user.id],
+      )
+    }
+    outboxId = await createWelcomeEmail({
+      userId: user.id,
+      email: user.email,
+      fullName: user.full_name,
+    }, client)
+    await client.query('COMMIT')
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 11000) {
+    await client.query('ROLLBACK')
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
       return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' })
     }
     console.error('Registration failed', error)
     return res.status(500).json({ error: 'REGISTRATION_FAILED' })
   } finally {
-    await session.endSession()
+    client.release()
   }
 
   const token = jwt.sign(
     { userId: user.id, role: user.role },
-    jwtSecret,
+    getJwtSecret(),
     { expiresIn: '12h' },
   )
   let welcomeEmailStatus: 'SENT' | 'QUEUED' = 'QUEUED'
@@ -91,10 +103,12 @@ api.post('/auth/login', async (req, res) => {
   }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST' })
 
-  const user = await getMongoDb().collection('users').findOne({
-    email: parsed.data.email.toLowerCase(),
-    is_active: true,
-  })
+  const result = await pool.query(
+    `SELECT id,full_name,email,password_hash,role
+     FROM users WHERE email=$1 AND is_active=TRUE`,
+    [parsed.data.email.toLowerCase()],
+  )
+  const user = result.rows[0]
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) {
     return res.status(401).json({ error: 'INVALID_CREDENTIALS' })
   }
@@ -110,20 +124,222 @@ api.post('/auth/login', async (req, res) => {
 })
 
 api.get('/auth/me', requireAuth, async (req, res) => {
-  const user = await getMongoDb().collection('users').findOne(
-    { id: req.auth!.userId, is_active: true },
-    { projection: { _id: 0, id: 1, full_name: 1, email: 1, role: 1 } },
+  const result = await pool.query(
+    `SELECT id,full_name,email,role FROM users
+     WHERE id=$1 AND is_active=TRUE`,
+    [req.auth!.userId],
   )
-  if (!user) return res.status(401).json({ error: 'ACCOUNT_NOT_FOUND_OR_DISABLED' })
+  if (!result.rowCount) return res.status(401).json({ error: 'ACCOUNT_NOT_FOUND_OR_DISABLED' })
+  const user = result.rows[0]
   res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role } })
 })
 
-api.post('/bookings', requireAuth, async (req, res) => {
+api.patch('/my/profile', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({ fullName: z.string().trim().min(2).max(120) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE users SET full_name=$2
+     WHERE id=$1 AND is_active=TRUE
+     RETURNING id,full_name,email,role`,
+    [req.auth!.userId, parsed.data.fullName],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ACCOUNT_NOT_FOUND' })
+  const user = result.rows[0]
+  res.json({ user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role } })
+})
+
+api.patch('/my/password', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    currentPassword: z.string().min(1).max(128),
+    newPassword: z.string().min(10).max(128),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const user = await pool.query(
+    'SELECT password_hash FROM users WHERE id=$1 AND is_active=TRUE',
+    [req.auth!.userId],
+  )
+  if (!user.rowCount) return res.status(404).json({ error: 'ACCOUNT_NOT_FOUND' })
+  if (!(await bcrypt.compare(parsed.data.currentPassword, user.rows[0].password_hash))) {
+    return res.status(400).json({ error: 'CURRENT_PASSWORD_INCORRECT' })
+  }
+  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12)
+  await pool.query('UPDATE users SET password_hash=$2 WHERE id=$1', [req.auth!.userId, passwordHash])
+  res.json({ updated: true })
+})
+
+api.get('/my/favorites', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT sf.property_key,sf.created_at,
+            u.id AS unit_id,u.unit_code,u.unit_type,u.monthly_rent,u.deposit_amount,
+            u.last_verified_at,p.name,p.area,p.address,
+            (SELECT media.url FROM unit_media media
+             WHERE media.unit_id=u.id ORDER BY media.sort_order,media.created_at LIMIT 1) AS image_url
+     FROM seeker_favorites sf
+     LEFT JOIN units u ON u.id::text=sf.property_key
+     LEFT JOIN properties p ON p.id=u.property_id
+     WHERE sf.user_id=$1
+     ORDER BY sf.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.post('/my/favorites', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    propertyKey: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,159}$/),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `INSERT INTO seeker_favorites(user_id,property_key)
+     VALUES($1,$2)
+     ON CONFLICT(user_id,property_key) DO NOTHING
+     RETURNING property_key`,
+    [req.auth!.userId, parsed.data.propertyKey],
+  )
+  res.status(result.rowCount ? 201 : 200).json({ propertyKey: parsed.data.propertyKey, saved: true })
+})
+
+api.delete('/my/favorites/:propertyKey', requireAuth, requireRole('TENANT'), async (req, res) => {
+  await pool.query(
+    `DELETE FROM seeker_favorites
+     WHERE user_id=$1 AND property_key=$2`,
+    [req.auth!.userId, req.params.propertyKey],
+  )
+  res.status(204).end()
+})
+
+api.get('/my/notifications', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT id,notification_type,title,message,link,read_at,created_at
+     FROM user_notifications
+     WHERE user_id=$1
+     ORDER BY created_at DESC
+     LIMIT 30`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.patch('/my/notifications/:notificationId/read', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `UPDATE user_notifications
+     SET read_at=COALESCE(read_at,NOW())
+     WHERE id=$1 AND user_id=$2
+     RETURNING id,read_at`,
+    [req.params.notificationId, req.auth!.userId],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'NOTIFICATION_NOT_FOUND' })
+  res.json(result.rows[0])
+})
+
+api.get('/my/search-alerts', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT id,label,criteria,enabled,created_at,updated_at
+     FROM seeker_search_alerts
+     WHERE user_id=$1
+     ORDER BY created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.post('/my/search-alerts', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    label: z.string().trim().min(1).max(160),
+    criteria: z.object({
+      area: z.string().trim().max(120).optional(),
+      minRent: z.number().nonnegative().optional(),
+      maxRent: z.number().positive().optional(),
+      bedrooms: z.number().int().min(0).max(30).optional(),
+      propertyType: z.string().trim().max(80).optional(),
+    }).strict(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  if (parsed.data.criteria.minRent !== undefined && parsed.data.criteria.maxRent !== undefined && parsed.data.criteria.minRent > parsed.data.criteria.maxRent) {
+    return res.status(400).json({ error: 'INVALID_RENT_RANGE' })
+  }
+  const result = await pool.query(
+    `INSERT INTO seeker_search_alerts(user_id,label,criteria)
+     VALUES($1,$2,$3)
+     RETURNING id,label,criteria,enabled,created_at,updated_at`,
+    [req.auth!.userId, parsed.data.label, JSON.stringify(parsed.data.criteria)],
+  )
+  res.status(201).json(result.rows[0])
+})
+
+api.patch('/my/search-alerts/:alertId', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({ enabled: z.boolean() }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE seeker_search_alerts
+     SET enabled=$3,updated_at=NOW()
+     WHERE id=$1 AND user_id=$2
+     RETURNING id,label,criteria,enabled,updated_at`,
+    [req.params.alertId, req.auth!.userId, parsed.data.enabled],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ALERT_NOT_FOUND' })
+  res.json(result.rows[0])
+})
+
+api.delete('/my/search-alerts/:alertId', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    'DELETE FROM seeker_search_alerts WHERE id=$1 AND user_id=$2 RETURNING id',
+    [req.params.alertId, req.auth!.userId],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ALERT_NOT_FOUND' })
+  res.status(204).end()
+})
+
+api.get('/my/preferences', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT preferred_area,min_rent,max_rent,bedrooms,property_type,updated_at
+     FROM seeker_preferences WHERE user_id=$1`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows[0] ?? { preferred_area: '', min_rent: null, max_rent: null, bedrooms: null, property_type: '' })
+})
+
+api.put('/my/preferences', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    preferredArea: z.string().trim().max(120).nullable().optional(),
+    minRent: z.number().nonnegative().nullable().optional(),
+    maxRent: z.number().positive().nullable().optional(),
+    bedrooms: z.number().int().min(0).max(30).nullable().optional(),
+    propertyType: z.string().trim().max(80).nullable().optional(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const values = parsed.data
+  if (values.minRent != null && values.maxRent != null && values.minRent > values.maxRent) {
+    return res.status(400).json({ error: 'INVALID_RENT_RANGE' })
+  }
+  const result = await pool.query(
+    `INSERT INTO seeker_preferences(user_id,preferred_area,min_rent,max_rent,bedrooms,property_type)
+     VALUES($1,$2,$3,$4,$5,$6)
+     ON CONFLICT(user_id) DO UPDATE SET
+       preferred_area=EXCLUDED.preferred_area,min_rent=EXCLUDED.min_rent,
+       max_rent=EXCLUDED.max_rent,bedrooms=EXCLUDED.bedrooms,
+       property_type=EXCLUDED.property_type,updated_at=NOW()
+     RETURNING preferred_area,min_rent,max_rent,bedrooms,property_type,updated_at`,
+    [
+      req.auth!.userId,
+      values.preferredArea ?? null,
+      values.minRent ?? null,
+      values.maxRent ?? null,
+      values.bedrooms ?? null,
+      values.propertyType ?? null,
+    ],
+  )
+  res.json(result.rows[0])
+})
+
+api.post('/bookings', requireAuth, requireRole('TENANT'), async (req, res) => {
   const parsed = z.object({
     unitId: z.string().uuid(),
     tier: z.enum(['VIEWING_HOLD', 'FULL_DEPOSIT']),
   }).safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  }
   try {
     const booking = await createBooking({
       unitId: parsed.data.unitId,
@@ -138,7 +354,85 @@ api.post('/bookings', requireAuth, async (req, res) => {
   }
 })
 
-api.post('/payment-intents', requireAuth, async (req, res) => {
+api.get('/my/bookings', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT b.id,b.tier,b.status,b.amount_due,b.currency,b.hold_expires_at,b.created_at,
+            u.id AS unit_id,
+            u.unit_code,u.unit_type,u.monthly_rent,p.id AS property_id,p.name,p.area,p.address
+     FROM bookings b
+     JOIN units u ON u.id=b.unit_id
+     JOIN properties p ON p.id=u.property_id
+     WHERE b.tenant_id=$1
+     ORDER BY b.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.get('/my/viewings', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT v.id,v.requested_at,v.status,v.message,v.created_at,
+            u.id AS unit_id,u.unit_code,u.unit_type,u.monthly_rent,
+            p.name,p.area,p.address,
+            (SELECT media.url FROM unit_media media
+             WHERE media.unit_id=u.id ORDER BY media.sort_order,media.created_at LIMIT 1) AS image_url
+     FROM viewing_requests v
+     JOIN units u ON u.id=v.unit_id
+     JOIN properties p ON p.id=u.property_id
+     WHERE v.tenant_id=$1
+     ORDER BY v.requested_at ASC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.patch('/my/viewings/:viewingId', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const result = await pool.query(
+    `UPDATE viewing_requests
+     SET status='CANCELLED',updated_at=NOW()
+     WHERE id=$1 AND tenant_id=$2 AND status IN ('REQUESTED','CONFIRMED')
+       AND requested_at>NOW()
+     RETURNING id,status`,
+    [req.params.viewingId, req.auth!.userId],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'CANCELLABLE_VIEWING_NOT_FOUND' })
+  res.json(result.rows[0])
+})
+
+api.get('/my/viewing-requests', requireAuth, requireRole('LANDLORD', 'ADMIN'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT v.id,v.requested_at,v.status,v.message,v.created_at,
+            tenant.full_name AS tenant_name,tenant.email AS tenant_email,
+            u.id AS unit_id,u.unit_code,u.unit_type,p.name,p.area
+     FROM viewing_requests v
+     JOIN units u ON u.id=v.unit_id
+     JOIN properties p ON p.id=u.property_id
+     JOIN users tenant ON tenant.id=v.tenant_id
+     WHERE ($2::boolean OR p.landlord_id=$1)
+     ORDER BY v.requested_at ASC`,
+    [req.auth!.userId, req.auth!.role === 'ADMIN'],
+  )
+  res.json(result.rows)
+})
+
+api.patch('/my/viewing-requests/:viewingId', requireAuth, requireRole('LANDLORD', 'ADMIN'), async (req, res) => {
+  const parsed = z.object({ status: z.enum(['CONFIRMED', 'DECLINED']) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE viewing_requests v
+     SET status=$3,updated_at=NOW()
+     FROM units u
+     JOIN properties p ON p.id=u.property_id
+     WHERE v.id=$1 AND v.unit_id=u.id AND v.status='REQUESTED'
+       AND ($4::boolean OR p.landlord_id=$2)
+     RETURNING v.id,v.status`,
+    [req.params.viewingId, req.auth!.userId, parsed.data.status, req.auth!.role === 'ADMIN'],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'VIEWING_REQUEST_NOT_FOUND' })
+  res.json(result.rows[0])
+})
+
+api.post('/payment-intents', requireAuth, requireRole('TENANT'), async (req, res) => {
   const parsed = z.object({
     bookingId: z.string().uuid(),
     provider: z.enum(['MPESA', 'STRIPE', 'PAYPAL']),
@@ -185,73 +479,109 @@ api.post('/webhooks/payment', async (req, res) => {
 })
 
 api.get('/units', async (req, res) => {
-  const area = typeof req.query.area === 'string' ? req.query.area.trim() : ''
-  const maxRentInput = typeof req.query.maxRent === 'string' ? Number(req.query.maxRent) : undefined
-  const rentFilter = maxRentInput !== undefined && Number.isFinite(maxRentInput) && maxRentInput >= 0
-    ? { monthly_rent: { $lte: maxRentInput } }
-    : {}
-  const propertyAreaFilter = area
-    ? { $or: [{ 'property.area': { $regex: escapeRegex(area), $options: 'i' } }, { 'property.address': { $regex: escapeRegex(area), $options: 'i' } }] }
-    : {}
-  const listings = await getMongoDb().collection('units').aggregate([
-    { $match: { status: 'VACANT', ...rentFilter } },
-    {
-      $lookup: {
-        from: 'properties',
-        localField: 'property_id',
-        foreignField: 'id',
-        as: 'property',
-      },
-    },
-    { $unwind: '$property' },
-    { $match: propertyAreaFilter },
-    {
-      $project: {
-        _id: 0,
-        id: 1,
-        property_id: 1,
-        unit_code: 1,
-        unit_type: 1,
-        monthly_rent: 1,
-        deposit_amount: 1,
-        service_fee: 1,
-        available_from: 1,
-        status: 1,
-        last_verified_at: '$property.last_verified_at',
-        name: '$property.name',
-        address: '$property.address',
-        area: '$property.area',
-        property_type: '$property.property_type',
-        latitude: '$property.latitude',
-        longitude: '$property.longitude',
-        water_schedule: '$property.water_schedule',
-        electricity_billing_type: '$property.electricity_billing_type',
-        wifi_ready: '$property.wifi_ready',
-        parking_available: '$property.parking_available',
-      },
-    },
-    { $sort: { last_verified_at: -1 } },
-    { $limit: 100 },
-  ]).toArray()
-  res.json(listings)
+  const result = await pool.query(
+    `SELECT u.*,p.name,p.address,p.area,p.property_type,p.latitude,p.longitude,p.last_verified_at,
+            p.water_schedule,p.electricity_billing_type,p.wifi_ready,p.parking_available,
+            (SELECT media.url FROM unit_media media
+             WHERE media.unit_id=u.id ORDER BY media.sort_order,media.created_at LIMIT 1) AS image_url
+     FROM units u
+     JOIN properties p ON p.id=u.property_id
+     WHERE u.status='VACANT'
+       AND p.status<>'SUSPENDED'
+       AND ($1::text IS NULL OR p.area ILIKE '%'||$1||'%' OR p.address ILIKE '%'||$1||'%')
+       AND ($2::numeric IS NULL OR u.monthly_rent <= $2)
+     ORDER BY u.last_verified_at DESC NULLS LAST
+     LIMIT 100`,
+    [req.query.area || null, req.query.maxRent || null],
+  )
+  res.json(result.rows)
+})
+
+api.post('/units/:id/viewings', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({
+    requestedAt: z.string().datetime(),
+    message: z.string().trim().max(500).optional(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const requestedAt = new Date(parsed.data.requestedAt)
+  const now = Date.now()
+  if (requestedAt.getTime() < now + 30 * 60_000 || requestedAt.getTime() > now + 90 * 24 * 60 * 60_000) {
+    return res.status(400).json({ error: 'VIEWING_MUST_BE_30_MINUTES_TO_90_DAYS_AHEAD' })
+  }
+  const unit = await pool.query(
+    `SELECT id FROM units WHERE id=$1 AND status='VACANT'`,
+    [req.params.id],
+  )
+  if (!unit.rowCount) return res.status(404).json({ error: 'AVAILABLE_UNIT_NOT_FOUND' })
+  const result = await pool.query(
+    `INSERT INTO viewing_requests(unit_id,tenant_id,requested_at,message)
+     VALUES($1,$2,$3,$4)
+     RETURNING id,unit_id,requested_at,status,message,created_at`,
+    [req.params.id, req.auth!.userId, requestedAt, parsed.data.message ?? null],
+  )
+  res.status(201).json(result.rows[0])
+})
+
+api.post('/units/:id/enquiries', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({ message: z.string().trim().min(5).max(2000) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `INSERT INTO unit_enquiries(unit_id,sender_id,message)
+     SELECT u.id,$2,$3 FROM units u
+     JOIN properties p ON p.id=u.property_id
+     WHERE u.id=$1 AND u.status='VACANT' AND p.status<>'SUSPENDED'
+     RETURNING id,unit_id,status,created_at`,
+    [req.params.id, req.auth!.userId, parsed.data.message],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'AVAILABLE_UNIT_NOT_FOUND' })
+  res.status(201).json(result.rows[0])
+})
+
+api.get('/my/unit-enquiries', requireAuth, requireRole('LANDLORD'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT e.id,e.unit_id,e.message,e.response_message,e.status,e.created_at,
+            tenant.full_name AS tenant_name,tenant.email AS tenant_email,
+            p.name AS property_name,p.area,u.unit_code
+     FROM unit_enquiries e
+     JOIN units u ON u.id=e.unit_id
+     JOIN properties p ON p.id=u.property_id
+     JOIN users tenant ON tenant.id=e.sender_id
+     WHERE p.landlord_id=$1
+     ORDER BY e.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.patch('/my/unit-enquiries/:enquiryId', requireAuth, requireRole('LANDLORD'), async (req, res) => {
+  const parsed = z.object({
+    responseMessage: z.string().trim().min(2).max(2000),
+    status: z.enum(['RESPONDED', 'CLOSED']).default('RESPONDED'),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE unit_enquiries e
+     SET response_message=$3,status=$4,responded_at=NOW(),updated_at=NOW()
+     FROM units u JOIN properties p ON p.id=u.property_id
+     WHERE e.id=$1 AND e.unit_id=u.id AND p.landlord_id=$2
+     RETURNING e.id,e.status,e.response_message,e.responded_at`,
+    [req.params.enquiryId, req.auth!.userId, parsed.data.responseMessage, parsed.data.status],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ENQUIRY_NOT_FOUND' })
+  res.json(result.rows[0])
 })
 
 api.get('/my/properties', requireAuth, requireRole('LANDLORD'), async (req, res) => {
-  const properties = await getMongoDb().collection('properties').aggregate([
-    { $match: { landlord_id: req.auth!.userId } },
-    {
-      $lookup: {
-        from: 'units',
-        localField: 'id',
-        foreignField: 'property_id',
-        as: 'units',
-      },
-    },
-    { $addFields: { unit_count: { $size: '$units' } } },
-    { $unset: 'units' },
-    { $sort: { created_at: -1 } },
-  ]).toArray()
-  res.json(properties)
+  const result = await pool.query(
+    `SELECT p.*,COUNT(u.id)::int AS unit_count
+     FROM properties p
+     LEFT JOIN units u ON u.property_id=p.id
+     WHERE p.landlord_id=$1
+     GROUP BY p.id
+     ORDER BY p.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
 })
 
 api.post('/properties', requireAuth, requireRole('LANDLORD'), async (req, res) => {
@@ -262,30 +592,23 @@ api.post('/properties', requireAuth, requireRole('LANDLORD'), async (req, res) =
     propertyType: z.string().trim().min(2),
     description: z.string().optional(),
   }).safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
-  const property = {
-    id: randomUUID(),
-    landlord_id: req.auth!.userId,
-    name: parsed.data.name,
-    address: parsed.data.address,
-    area: parsed.data.area,
-    property_type: parsed.data.propertyType,
-    description: parsed.data.description ?? null,
-    landmarks: [],
-    latitude: null,
-    longitude: null,
-    water_schedule: null,
-    electricity_billing_type: null,
-    garbage_fee: 0,
-    security_fee: 0,
-    wifi_ready: false,
-    parking_available: false,
-    status: 'DRAFT',
-    last_verified_at: null,
-    created_at: new Date(),
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
   }
-  await getMongoDb().collection('properties').insertOne(property)
-  res.status(201).json(property)
+  const result = await pool.query(
+    `INSERT INTO properties(landlord_id,name,address,area,property_type,description)
+     VALUES($1,$2,$3,$4,$5,$6)
+     RETURNING *`,
+    [
+      req.auth!.userId,
+      parsed.data.name,
+      parsed.data.address,
+      parsed.data.area,
+      parsed.data.propertyType,
+      parsed.data.description ?? null,
+    ],
+  )
+  res.status(201).json(result.rows[0])
 })
 
 api.post('/properties/:propertyId/units', requireAuth, requireRole('LANDLORD'), async (req, res) => {
@@ -298,41 +621,57 @@ api.post('/properties/:propertyId/units', requireAuth, requireRole('LANDLORD'), 
     availableFrom: z.string().date().optional(),
   }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
-  const database = getMongoDb()
-  const property = await database.collection('properties').findOne({
-    id: req.params.propertyId,
-    landlord_id: req.auth!.userId,
-  })
-  if (!property) return res.status(404).json({ error: 'PROPERTY_NOT_FOUND' })
-  const unit = {
-    id: randomUUID(),
-    property_id: req.params.propertyId,
-    unit_code: parsed.data.unitCode,
-    unit_type: parsed.data.unitType,
-    monthly_rent: parsed.data.monthlyRent,
-    deposit_amount: parsed.data.depositAmount,
-    service_fee: parsed.data.serviceFee,
-    available_from: parsed.data.availableFrom ?? null,
-    status: 'VACANT',
-    last_verified_at: null,
-  }
-  try {
-    await database.collection('units').insertOne(unit)
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 11000) {
-      return res.status(409).json({ error: 'UNIT_CODE_ALREADY_EXISTS' })
-    }
-    throw error
-  }
-  res.status(201).json(unit)
+  const property = await pool.query(
+    'SELECT id FROM properties WHERE id=$1 AND landlord_id=$2',
+    [req.params.propertyId, req.auth!.userId],
+  )
+  if (!property.rowCount) return res.status(404).json({ error: 'PROPERTY_NOT_FOUND' })
+  const result = await pool.query(
+    `WITH inserted_unit AS (
+       INSERT INTO units(property_id,unit_code,unit_type,monthly_rent,deposit_amount,service_fee,available_from)
+       VALUES($1,$2,$3,$4,$5,$6,$7)
+       RETURNING *
+     ), created_notifications AS (
+       INSERT INTO user_notifications(user_id,notification_type,title,message,link,related_unit_id)
+       SELECT alert.user_id,'PROPERTY_MATCH','A home matches your saved alert',
+              property.name||' in '||COALESCE(property.area,property.address)||' is now available.',
+              '/units/'||unit.id,unit.id
+       FROM inserted_unit unit
+       JOIN properties property ON property.id=unit.property_id
+       JOIN seeker_search_alerts alert ON alert.enabled=TRUE
+       WHERE (NULLIF(alert.criteria->>'area','') IS NULL
+              OR property.area ILIKE '%'||(alert.criteria->>'area')||'%'
+              OR property.address ILIKE '%'||(alert.criteria->>'area')||'%')
+         AND (alert.criteria->>'minRent' IS NULL
+              OR unit.monthly_rent >= (alert.criteria->>'minRent')::numeric)
+         AND (alert.criteria->>'maxRent' IS NULL
+              OR unit.monthly_rent <= (alert.criteria->>'maxRent')::numeric)
+         AND (alert.criteria->>'bedrooms' IS NULL
+                OR unit.unit_type ILIKE '%'||(alert.criteria->>'bedrooms')||'%')
+         AND (alert.criteria->>'propertyType' IS NULL
+                OR property.property_type ILIKE '%'||(alert.criteria->>'propertyType')||'%')
+       RETURNING id
+     )
+     SELECT inserted_unit.* FROM inserted_unit`,
+    [
+      req.params.propertyId,
+      parsed.data.unitCode,
+      parsed.data.unitType,
+      parsed.data.monthlyRent,
+      parsed.data.depositAmount,
+      parsed.data.serviceFee,
+      parsed.data.availableFrom ?? null,
+    ],
+  )
+  res.status(201).json(result.rows[0])
 })
 
 api.get('/my/land-listings', requireAuth, requireRole('LAND_SELLER'), async (req, res) => {
-  const listings = await getMongoDb().collection('land_listings')
-    .find({ seller_id: req.auth!.userId })
-    .sort({ created_at: -1 })
-    .toArray()
-  res.json(listings)
+  const result = await pool.query(
+    'SELECT * FROM land_listings WHERE seller_id=$1 ORDER BY created_at DESC',
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
 })
 
 api.post('/land-listings', requireAuth, requireRole('LAND_SELLER'), async (req, res) => {
@@ -345,66 +684,321 @@ api.post('/land-listings', requireAuth, requireRole('LAND_SELLER'), async (req, 
     currency: z.string().length(3).default('KES'),
   }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
-  const listing = {
-    id: randomUUID(),
-    seller_id: req.auth!.userId,
-    title: parsed.data.title,
-    description: parsed.data.description ?? null,
-    location: parsed.data.location,
-    land_size: parsed.data.landSize,
-    price: parsed.data.price,
-    currency: parsed.data.currency.toUpperCase(),
-    status: 'DRAFT',
-    created_at: new Date(),
-    updated_at: new Date(),
+  const result = await pool.query(
+    `INSERT INTO land_listings(seller_id,title,description,location,land_size,price,currency)
+     VALUES($1,$2,$3,$4,$5,$6,$7)
+     RETURNING *`,
+    [
+      req.auth!.userId,
+      parsed.data.title,
+      parsed.data.description ?? null,
+      parsed.data.location,
+      parsed.data.landSize,
+      parsed.data.price,
+      parsed.data.currency.toUpperCase(),
+    ],
+  )
+  res.status(201).json(result.rows[0])
+})
+
+api.get('/my/property-listings', requireAuth, requireRole('PROPERTY_SELLER', 'REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY'), async (req, res) => {
+  const listingScope = req.auth!.role === 'REAL_ESTATE_AGENCY'
+    ? 'l.agency_id IN (SELECT id FROM agencies WHERE owner_user_id=$1)'
+    : req.auth!.role === 'REAL_ESTATE_AGENT'
+      ? '(l.created_by=$1 OR l.agency_id IN (SELECT agency_id FROM agency_members WHERE user_id=$1))'
+      : 'l.created_by=$1'
+  const result = await pool.query(
+    `SELECT l.*,COUNT(e.id)::int AS enquiry_count
+     FROM property_marketplace_listings l
+     LEFT JOIN property_enquiries e ON e.listing_id=l.id
+     WHERE ${listingScope}
+     GROUP BY l.id
+     ORDER BY l.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.post('/property-listings', requireAuth, requireRole('PROPERTY_SELLER', 'REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY'), async (req, res) => {
+  const parsed = z.object({
+    title: z.string().trim().min(3).max(160),
+    description: z.string().trim().max(5000).optional(),
+    listingType: z.enum(['RENT', 'SALE']),
+    propertyType: z.string().trim().min(2).max(80),
+    location: z.string().trim().min(2).max(200),
+    price: z.number().positive(),
+    currency: z.string().length(3).default('KES'),
+    bedrooms: z.number().int().min(0).max(30).default(0),
+    bathrooms: z.number().int().min(0).max(30).default(0),
+    sizeSqft: z.number().positive().optional(),
+    agencyId: z.string().uuid().optional(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+
+  let agencyId: string | null = null
+  if (req.auth!.role === 'REAL_ESTATE_AGENCY') {
+    const agency = await pool.query(
+      `SELECT id FROM agencies
+       WHERE owner_user_id=$1 AND ($2::uuid IS NULL OR id=$2)`,
+      [req.auth!.userId, parsed.data.agencyId ?? null],
+    )
+    if (!agency.rowCount) return res.status(403).json({ error: 'AGENCY_NOT_FOUND_OR_FORBIDDEN' })
+    agencyId = agency.rows[0].id
+  } else if (req.auth!.role === 'REAL_ESTATE_AGENT' && parsed.data.agencyId) {
+    const membership = await pool.query(
+      `SELECT agency_id FROM agency_members
+       WHERE agency_id=$1 AND user_id=$2 AND member_role='AGENT'`,
+      [parsed.data.agencyId, req.auth!.userId],
+    )
+    if (!membership.rowCount) return res.status(403).json({ error: 'AGENCY_NOT_FOUND_OR_FORBIDDEN' })
+    agencyId = membership.rows[0].agency_id
+  } else if (parsed.data.agencyId) {
+    return res.status(400).json({ error: 'AGENCY_NOT_ALLOWED' })
   }
-  await getMongoDb().collection('land_listings').insertOne(listing)
-  res.status(201).json(listing)
+
+  const result = await pool.query(
+    `INSERT INTO property_marketplace_listings
+       (created_by,agency_id,title,description,listing_type,property_type,location,price,currency,bedrooms,bathrooms,size_sqft)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+     RETURNING *`,
+    [
+      req.auth!.userId,
+      agencyId,
+      parsed.data.title,
+      parsed.data.description ?? null,
+      parsed.data.listingType,
+      parsed.data.propertyType,
+      parsed.data.location,
+      parsed.data.price,
+      parsed.data.currency.toUpperCase(),
+      parsed.data.bedrooms,
+      parsed.data.bathrooms,
+      parsed.data.sizeSqft ?? null,
+    ],
+  )
+  res.status(201).json(result.rows[0])
+})
+
+api.get('/my/agency', requireAuth, requireRole('REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT a.id,a.name,a.verification_status,am.member_role,
+            (SELECT COUNT(*)::int FROM agency_members members WHERE members.agency_id=a.id) AS member_count,
+            (SELECT COUNT(*)::int FROM property_marketplace_listings listings WHERE listings.agency_id=a.id) AS listing_count
+     FROM agency_members am
+     JOIN agencies a ON a.id=am.agency_id
+     WHERE am.user_id=$1
+     ORDER BY am.member_role='OWNER' DESC
+     LIMIT 1`,
+    [req.auth!.userId],
+  )
+  res.json({ agency: result.rows[0] ?? null })
+})
+
+api.get('/my/agency/members', requireAuth, requireRole('REAL_ESTATE_AGENCY'), async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id,u.full_name,u.email,am.member_role,am.created_at
+     FROM agencies a
+     JOIN agency_members am ON am.agency_id=a.id
+     JOIN users u ON u.id=am.user_id
+     WHERE a.owner_user_id=$1
+     ORDER BY am.member_role,u.full_name`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.post('/my/agency/members', requireAuth, requireRole('REAL_ESTATE_AGENCY'), async (req, res) => {
+  const parsed = z.object({ email: z.string().trim().email().max(254) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const agency = await pool.query('SELECT id FROM agencies WHERE owner_user_id=$1', [req.auth!.userId])
+  if (!agency.rowCount) return res.status(404).json({ error: 'AGENCY_NOT_FOUND' })
+  const agent = await pool.query(
+    `SELECT id FROM users WHERE email=$1 AND role='REAL_ESTATE_AGENT' AND is_active=TRUE`,
+    [parsed.data.email.toLowerCase()],
+  )
+  if (!agent.rowCount) return res.status(404).json({ error: 'AGENT_ACCOUNT_NOT_FOUND' })
+  try {
+    const result = await pool.query(
+      `INSERT INTO agency_members(agency_id,user_id,member_role)
+       VALUES($1,$2,'AGENT')
+       RETURNING agency_id,user_id,member_role,created_at`,
+      [agency.rows[0].id, agent.rows[0].id],
+    )
+    res.status(201).json(result.rows[0])
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      return res.status(409).json({ error: 'AGENT_ALREADY_IN_AGENCY' })
+    }
+    throw error
+  }
+})
+
+api.delete('/my/agency/members/:userId', requireAuth, requireRole('REAL_ESTATE_AGENCY'), async (req, res) => {
+  const result = await pool.query(
+    `DELETE FROM agency_members am
+     USING agencies a
+     WHERE am.agency_id=a.id AND a.owner_user_id=$1
+       AND am.user_id=$2 AND am.member_role='AGENT'
+     RETURNING am.user_id`,
+    [req.auth!.userId, req.params.userId],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'AGENCY_AGENT_NOT_FOUND' })
+  res.status(204).end()
+})
+
+api.post('/property-listings/:listingId/enquiries', requireAuth, requireRole('TENANT'), async (req, res) => {
+  const parsed = z.object({ message: z.string().trim().min(5).max(2000) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `INSERT INTO property_enquiries(listing_id,sender_id,message)
+     SELECT id,$2,$3 FROM property_marketplace_listings
+     WHERE id=$1 AND status='APPROVED'
+     RETURNING id,listing_id,status,created_at`,
+    [req.params.listingId, req.auth!.userId, parsed.data.message],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'LISTING_NOT_FOUND' })
+  res.status(201).json(result.rows[0])
+})
+
+api.get('/my/property-enquiries', requireAuth, requireRole('TENANT', 'PROPERTY_SELLER', 'REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY'), async (req, res) => {
+  if (req.auth!.role === 'TENANT') {
+    const result = await pool.query(
+      `SELECT e.id,e.listing_id::text AS property_key,'MARKETPLACE' AS source,
+              e.message,e.response_message,e.status,e.created_at,
+              l.title AS listing_title,owner.full_name AS seller_name
+       FROM property_enquiries e
+       JOIN property_marketplace_listings l ON l.id=e.listing_id
+       JOIN users owner ON owner.id=l.created_by
+       WHERE e.sender_id=$1
+       UNION ALL
+       SELECT e.id,e.unit_id::text AS property_key,'UNIT' AS source,
+              e.message,e.response_message,e.status,e.created_at,
+              p.name||' · Unit '||u.unit_code AS listing_title,owner.full_name AS seller_name
+       FROM unit_enquiries e
+       JOIN units u ON u.id=e.unit_id
+       JOIN properties p ON p.id=u.property_id
+       JOIN users owner ON owner.id=p.landlord_id
+       WHERE e.sender_id=$1
+       ORDER BY created_at DESC
+       LIMIT 20`,
+      [req.auth!.userId],
+    )
+    return res.json(result.rows)
+  }
+
+  const listingScope = req.auth!.role === 'REAL_ESTATE_AGENCY'
+    ? 'l.agency_id IN (SELECT id FROM agencies WHERE owner_user_id=$1)'
+    : req.auth!.role === 'REAL_ESTATE_AGENT'
+      ? '(l.created_by=$1 OR l.agency_id IN (SELECT agency_id FROM agency_members WHERE user_id=$1))'
+      : 'l.created_by=$1'
+  const result = await pool.query(
+    `SELECT e.id,e.listing_id,e.message,e.status,e.created_at,
+            u.full_name AS seeker_name,u.email AS seeker_email,l.title AS listing_title
+     FROM property_enquiries e
+     JOIN users u ON u.id=e.sender_id
+     JOIN property_marketplace_listings l ON l.id=e.listing_id
+     WHERE ${listingScope}
+     ORDER BY e.created_at DESC`,
+    [req.auth!.userId],
+  )
+  res.json(result.rows)
+})
+
+api.patch('/my/property-enquiries/:enquiryId', requireAuth, requireRole('PROPERTY_SELLER', 'REAL_ESTATE_AGENT', 'REAL_ESTATE_AGENCY'), async (req, res) => {
+  const parsed = z.object({ status: z.enum(['RESPONDED', 'CLOSED']) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const listingScope = req.auth!.role === 'REAL_ESTATE_AGENCY'
+    ? 'l.agency_id IN (SELECT id FROM agencies WHERE owner_user_id=$1)'
+    : req.auth!.role === 'REAL_ESTATE_AGENT'
+      ? '(l.created_by=$1 OR l.agency_id IN (SELECT agency_id FROM agency_members WHERE user_id=$1))'
+      : 'l.created_by=$1'
+  const result = await pool.query(
+    `UPDATE property_enquiries e
+     SET status=$3
+     FROM property_marketplace_listings l
+     WHERE e.id=$2 AND l.id=e.listing_id AND ${listingScope}
+     RETURNING e.id,e.listing_id,e.status`,
+    [req.auth!.userId, req.params.enquiryId, parsed.data.status],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'ENQUIRY_NOT_FOUND' })
+  res.json(result.rows[0])
+})
+
+api.get('/admin/property-listings', requireAuth, requireRole('ADMIN'), async (_req, res) => {
+  const result = await pool.query(
+    `SELECT l.*,u.full_name AS seller_name,COUNT(e.id)::int AS enquiry_count
+     FROM property_marketplace_listings l
+     JOIN users u ON u.id=l.created_by
+     LEFT JOIN property_enquiries e ON e.listing_id=l.id
+     GROUP BY l.id,u.full_name
+     ORDER BY l.status='PENDING_REVIEW' DESC,l.created_at DESC`,
+  )
+  res.json(result.rows)
+})
+
+api.patch('/admin/property-listings/:listingId/review', requireAuth, requireRole('ADMIN'), async (req, res) => {
+  const parsed = z.object({ status: z.enum(['APPROVED', 'REJECTED']) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REQUEST', details: parsed.error.flatten() })
+  const result = await pool.query(
+    `UPDATE property_marketplace_listings
+     SET status=$2,reviewed_by=$3,updated_at=NOW()
+     WHERE id=$1 AND status='PENDING_REVIEW'
+     RETURNING id,status,updated_at`,
+    [req.params.listingId, parsed.data.status, req.auth!.userId],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'PENDING_LISTING_NOT_FOUND' })
+  res.json(result.rows[0])
 })
 
 api.get('/admin/overview', requireAuth, requireRole('ADMIN'), async (_req, res) => {
-  const database = getMongoDb()
-  const [users, properties, openDisputes, escrowBookings] = await Promise.all([
-    database.collection('users').aggregate([
-      { $group: { _id: '$role', count: { $sum: 1 } } },
-      { $project: { _id: 0, role: '$_id', count: 1 } },
-    ]).toArray(),
-    database.collection('properties').aggregate([
-      { $group: { _id: '$status', count: { $sum: 1 } } },
-      { $project: { _id: 0, status: '$_id', count: 1 } },
-    ]).toArray(),
-    database.collection('disputes').countDocuments({ status: 'OPEN' }),
-    database.collection('bookings').countDocuments({ status: 'HELD_IN_ESCROW' }),
+  const [users, properties, disputes, escrow] = await Promise.all([
+    pool.query('SELECT role,COUNT(*)::int AS count FROM users GROUP BY role'),
+    pool.query('SELECT status,COUNT(*)::int AS count FROM properties GROUP BY status'),
+    pool.query("SELECT COUNT(*)::int AS count FROM disputes WHERE status='OPEN'"),
+    pool.query("SELECT COUNT(*)::int AS count FROM bookings WHERE status='HELD_IN_ESCROW'"),
   ])
-  res.json({ users, properties, openDisputes, escrowBookings })
+  res.json({
+    users: users.rows,
+    properties: properties.rows,
+    openDisputes: disputes.rows[0].count,
+    escrowBookings: escrow.rows[0].count,
+  })
 })
 
 api.get('/units/:id', async (req, res) => {
-  const database = getMongoDb()
-  const unit = await database.collection('units').findOne({ id: req.params.id })
-  if (!unit) return res.status(404).json({ error: 'UNIT_NOT_FOUND' })
-  const property = await database.collection('properties').findOne({ id: unit.property_id })
-  if (!property) return res.status(404).json({ error: 'PROPERTY_NOT_FOUND' })
-  res.json({ ...property, ...unit, property_id: unit.property_id })
+  const result = await pool.query(
+    `SELECT u.*,p.name,p.description AS property_description,p.address,p.area,p.landmarks,
+            p.latitude,p.longitude,p.property_type,p.water_schedule,p.electricity_billing_type,
+            p.garbage_fee,p.security_fee,p.wifi_ready,p.parking_available,p.status AS property_status,
+            p.last_verified_at AS property_last_verified_at,
+            ARRAY(SELECT media.url FROM unit_media media
+                  WHERE media.unit_id=u.id ORDER BY media.sort_order,media.created_at) AS media_urls
+     FROM units u
+     JOIN properties p ON p.id=u.property_id
+     WHERE u.id=$1`,
+    [req.params.id],
+  )
+  if (!result.rowCount) return res.status(404).json({ error: 'UNIT_NOT_FOUND' })
+  res.json(result.rows[0])
 })
 
 api.post('/units/:id/still-available', requireAuth, requireRole('LANDLORD', 'ADMIN'), async (req, res) => {
-  const database = getMongoDb()
-  const unit = await database.collection('units').findOne({ id: req.params.id })
-  if (!unit) return res.status(404).json({ error: 'UNIT_NOT_FOUND_OR_FORBIDDEN' })
-  const propertyFilter = req.auth!.role === 'ADMIN'
-    ? { id: unit.property_id }
-    : { id: unit.property_id, landlord_id: req.auth!.userId }
-  const property = await database.collection('properties').findOne(propertyFilter)
-  if (!property) return res.status(404).json({ error: 'UNIT_NOT_FOUND_OR_FORBIDDEN' })
-  const now = new Date()
-  await Promise.all([
-    database.collection('units').updateOne({ id: unit.id }, { $set: { last_verified_at: now } }),
-    database.collection('properties').updateOne({ id: property.id }, { $set: { last_verified_at: now } }),
-  ])
-  res.json({ verified: true, lastVerifiedAt: now.toISOString() })
+  const updated = await pool.query(
+    `WITH updated_unit AS (
+       UPDATE units u
+       SET last_verified_at=NOW()
+       FROM properties p
+       WHERE u.id=$1 AND p.id=u.property_id
+         AND ($3::boolean OR p.landlord_id=$2)
+       RETURNING u.property_id
+     )
+     UPDATE properties p
+     SET last_verified_at=NOW()
+     FROM updated_unit u
+     WHERE p.id=u.property_id
+     RETURNING p.id`,
+    [req.params.id, req.auth!.userId, req.auth!.role === 'ADMIN'],
+  )
+  if (!updated.rowCount) return res.status(404).json({ error: 'UNIT_NOT_FOUND_OR_FORBIDDEN' })
+  res.json({ verified: true, lastVerifiedAt: new Date().toISOString() })
 })
-
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}

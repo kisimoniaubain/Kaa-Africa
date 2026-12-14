@@ -1,8 +1,6 @@
 import 'dotenv/config'
-import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
-import { closeMongo, connectMongo, getMongoDb } from './mongo.js'
-import { initializeMongo } from './initializeMongo.js'
+import { pool } from './pool.js'
 
 async function createOwner() {
   const email = process.env.OWNER_EMAIL?.trim().toLowerCase()
@@ -15,27 +13,21 @@ async function createOwner() {
     throw new Error('OWNER_PASSWORD must contain at least 12 characters.')
   }
 
-  await connectMongo()
-  await initializeMongo()
-  const users = getMongoDb().collection('users')
-  const existing = await users.findOne({ email }, { projection: { role: 1 } })
-  if (existing) {
-    if (existing.role !== 'ADMIN') {
+  const existing = await pool.query('SELECT id,role FROM users WHERE email=$1', [email])
+  if (existing.rowCount) {
+    if (existing.rows[0].role !== 'ADMIN') {
       throw new Error('That email already belongs to a non-owner account. Choose a separate owner email.')
     }
     console.log(`Owner account already exists: ${email}`)
     return
   }
 
-  await users.insertOne({
-    id: randomUUID(),
-    full_name: fullName,
-    email,
-    password_hash: await bcrypt.hash(password, 12),
-    role: 'ADMIN',
-    is_active: true,
-    created_at: new Date(),
-  })
+  const passwordHash = await bcrypt.hash(password, 12)
+  await pool.query(
+    `INSERT INTO users(full_name,email,password_hash,role)
+     VALUES($1,$2,$3,'ADMIN')`,
+    [fullName, email, passwordHash],
+  )
   console.log(`Created Homelo owner account: ${email}`)
 }
 
@@ -44,4 +36,4 @@ createOwner()
     console.error(error instanceof Error ? error.message : error)
     process.exitCode = 1
   })
-  .finally(() => closeMongo())
+  .finally(() => pool.end())

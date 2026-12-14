@@ -1,60 +1,216 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, MapPin, Search, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BadgeCheck, BedDouble, CheckCircle2, KeyRound, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { listings } from '../data/marketplace'
 import { ListingCard } from '../components/ListingCard'
+
+const neighborhoods = [
+  {
+    name: 'Kilimani',
+    image: listings[1].image,
+    description: 'Apartments and city living',
+  },
+  {
+    name: 'Westlands',
+    image: listings[0].image,
+    description: 'Homes close to everything',
+  },
+  {
+    name: 'Karen',
+    image: listings[3].image,
+    description: 'More room to feel at home',
+  },
+  {
+    name: 'Nyali',
+    image: listings[2].image,
+    description: 'Coastal homes by the ocean',
+  },
+]
+
+const trustFeatures = [
+  { icon: ShieldCheck, title: 'Protected booking', detail: 'Deposits stay protected until handover.' },
+  { icon: BadgeCheck, title: 'Availability checked', detail: 'See recent listing verification updates.' },
+  { icon: CheckCircle2, title: 'Clear costs', detail: 'Know rent and recurring fees before you book.' },
+]
+
+const steps = [
+  { icon: Search, title: 'Explore homes', detail: 'Search by area, monthly budget, and the space you need.' },
+  { icon: BedDouble, title: 'Arrange a viewing', detail: 'Choose a viewing hold or continue with a deposit booking.' },
+  { icon: KeyRound, title: 'Move in with confidence', detail: 'Confirm the physical handover when you receive the keys.' },
+]
 
 export function HomePage() {
   const navigate = useNavigate()
   const [location, setLocation] = useState('')
+  const [maxRent, setMaxRent] = useState('')
+  const [bedrooms, setBedrooms] = useState('')
+
+  function searchHomes(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const params = new URLSearchParams()
+    if (location.trim()) params.set('area', location.trim())
+    if (maxRent) params.set('rent', maxRent)
+    if (bedrooms) params.set('type', bedrooms)
+    navigate(`/listings${params.size ? `?${params.toString()}` : ''}`)
+  }
+
   return (
-    <>
-      <main>
-        <section className="relative overflow-hidden bg-[#e2f8f8]">
-          <div className="mx-auto grid min-h-[610px] max-w-7xl items-center gap-10 px-5 py-14 lg:grid-cols-[1.05fr_.95fr] lg:px-8">
-            <div className="relative z-10">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#006b63] shadow-sm">
-                <BadgeCheck size={16}/> Verified homes, protected deposits
-              </div>
-              <h1 className="max-w-[650px] text-5xl font-black leading-[1.02] tracking-[-0.05em] text-[#007f79] sm:text-6xl lg:text-7xl">
-                Find a place.<br/>Lock it. Move in.
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-[#536056]">Discover vacant homes, place a secure hold, and confirm your move-in when the keys are in your hand.</p>
-              <form onSubmit={(event) => { event.preventDefault(); navigate(`/listings${location ? `?area=${encodeURIComponent(location)}` : ''}`) }} className="mt-8 flex max-w-xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_18px_50px_rgba(35,74,51,.12)] sm:flex-row">
-                <label className="flex flex-1 items-center gap-3 px-3">
-                  <MapPin size={20} className="text-[#008f83]"/>
-                  <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Area, landmark or city" className="w-full py-3 outline-none"/>
-                </label>
-                <button className="flex items-center justify-center gap-2 rounded-xl bg-[#00a89d] px-6 py-4 font-bold text-white"><Search size={18}/> Search</button>
-              </form>
-            </div>
-            <div className="relative hidden h-[500px] lg:block">
-              <div className="absolute right-0 top-0 h-[440px] w-[84%] overflow-hidden rounded-[42%_42%_24px_24px]">
-                <img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=90" alt="Modern apartment interior" className="h-full w-full object-cover"/>
-              </div>
-              <div className="absolute bottom-2 left-0 rounded-2xl bg-white p-4 shadow-xl">
-                <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-full bg-[#00c0d2]"><ShieldCheck/></span><div><div className="text-xs text-[#738079]">Deposit protection</div><div className="font-bold">Held until handover</div></div></div>
-              </div>
-            </div>
+    <main>
+      <section className="relative isolate flex min-h-[600px] items-center justify-center overflow-hidden bg-[#10282b] text-white lg:min-h-[640px]">
+        <img
+          src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#123c3c]/75 via-[#10282b]/65 to-[#10282b]/90" />
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-5 py-14 text-center lg:px-8">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold tracking-wide text-white backdrop-blur sm:text-sm">
+            <BadgeCheck size={16} className="text-[#74e0d1]" />
+            A more confident way to rent
           </div>
-        </section>
+          <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+            Find your next home in Kenya
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/85 sm:text-base">
+            Discover available homes, compare clear monthly costs, and book with confidence across Nairobi and beyond.
+          </p>
 
-        <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-          <div className="mb-8 flex items-end justify-between"><div><p className="mb-2 text-sm font-bold text-[#008f83]">NEW & AVAILABLE</p><h2 className="text-3xl font-black tracking-tight text-[#007f79]">Homes waiting for you</h2></div><Link to="/listings" className="hidden items-center gap-2 text-sm font-bold sm:flex">View all <ArrowRight size={17}/></Link></div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{listings.map((listing) => <ListingCard key={listing.id} listing={listing}/>)}</div>
-        </section>
-
-        <section className="bg-[#007f79] px-5 py-20 text-white lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="mx-auto mb-12 max-w-2xl text-center"><p className="mb-3 text-sm font-bold text-[#00b8cf]">A SAFER WAY TO RENT</p><h2 className="text-4xl font-black">Simple, secure, transparent</h2></div>
-            <div className="grid gap-5 md:grid-cols-3">
-              {[['01','Search & verify','Review real availability, total costs and verified property updates.'],['02','Lock & pay','Hold a viewing or place a deposit in protected escrow.'],['03','Meet & move in','Confirm the 4-digit handover code after receiving the keys.']].map(([n,title,text]) => (
-                <div key={n} className="rounded-3xl border border-white/10 bg-white/[0.06] p-7"><div className="mb-14 text-5xl font-black text-[#00b8cf]/40">{n}</div><h3 className="mb-3 text-xl font-bold">{title}</h3><p className="text-sm leading-7 text-white/65">{text}</p></div>
-              ))}
+          <div className="mt-9 w-full max-w-6xl rounded-2xl bg-white p-3 text-left shadow-[0_24px_70px_rgba(0,0,0,.3)] sm:p-4">
+            <div className="flex items-center gap-2 border-b border-[#e5eceb] px-1 pb-3">
+              <span className="rounded-lg bg-[#007f79] px-5 py-2.5 text-sm font-bold text-white">Rent</span>
+              <Link to="/dashboard" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#617371] transition hover:bg-[#eff7f5] hover:text-[#007f79]">List a property</Link>
             </div>
+            <form onSubmit={searchHomes} className="grid gap-3 pt-3 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_auto]">
+              <label className="min-w-0 px-1">
+                <span className="mb-1 block text-xs font-bold text-[#627574]">Location</span>
+                <span className="flex h-12 items-center gap-2 rounded-lg border border-[#d7e3e1] px-3 focus-within:border-[#008f83] focus-within:ring-2 focus-within:ring-[#008f83]/15">
+                  <MapPin size={18} className="shrink-0 text-[#008f83]" />
+                  <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Area, landmark or city" className="w-full min-w-0 bg-transparent text-sm text-[#183638] outline-none placeholder:text-[#94a09f]" />
+                </span>
+              </label>
+              <label className="min-w-0 px-1">
+                <span className="mb-1 block text-xs font-bold text-[#627574]">Bedrooms</span>
+                <select value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} className="h-12 w-full rounded-lg border border-[#d7e3e1] bg-white px-3 text-sm text-[#183638] outline-none focus:border-[#008f83] focus:ring-2 focus:ring-[#008f83]/15">
+                  <option value="">Any bedrooms</option>
+                  <option value="Studio">Studio</option>
+                  <option value="1 Bedroom">1 bedroom</option>
+                  <option value="2 Bedroom">2 bedrooms</option>
+                  <option value="3 Bedroom">3 bedrooms</option>
+                </select>
+              </label>
+              <label className="min-w-0 px-1">
+                <span className="mb-1 block text-xs font-bold text-[#627574]">Maximum monthly rent</span>
+                <select value={maxRent} onChange={(event) => setMaxRent(event.target.value)} className="h-12 w-full rounded-lg border border-[#d7e3e1] bg-white px-3 text-sm text-[#183638] outline-none focus:border-[#008f83] focus:ring-2 focus:ring-[#008f83]/15">
+                  <option value="">Any price</option>
+                  <option value="50000">Up to KES 50,000</option>
+                  <option value="80000">Up to KES 80,000</option>
+                  <option value="100000">Up to KES 100,000</option>
+                  <option value="150000">Up to KES 150,000</option>
+                </select>
+              </label>
+              <button className="mt-5 flex h-12 items-center justify-center gap-2 rounded-lg bg-[#007f79] px-7 text-sm font-bold text-white transition hover:bg-[#006c67] sm:col-span-2 lg:col-span-1">
+                <Search size={18} /> Search homes
+              </button>
+            </form>
           </div>
-        </section>
-      </main>
-    </>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-white/90 sm:text-sm">
+            <span className="mr-1 font-semibold">Popular areas:</span>
+            {neighborhoods.map(({ name }) => (
+              <button key={name} onClick={() => navigate(`/listings?area=${encodeURIComponent(name)}`)} className="rounded-full border border-white/35 px-3 py-1.5 transition hover:bg-white/15">
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-[#e5eceb] bg-white">
+        <div className="mx-auto grid max-w-7xl gap-5 px-5 py-6 sm:grid-cols-3 lg:px-8">
+          {trustFeatures.map(({ icon: FeatureIcon, title, detail }) => (
+            <div key={title} className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#e8f5f3] text-[#007f79]"><FeatureIcon size={20} /></span>
+              <span>
+                <span className="block text-sm font-bold text-[#183638]">{title}</span>
+                <span className="mt-0.5 block text-xs text-[#71807e]">{detail}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-16">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[.15em] text-[#008f83]">Homes to explore</p>
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-[#183638] sm:text-3xl">Featured rentals</h2>
+          </div>
+          <Link to="/listings" className="inline-flex items-center gap-2 text-sm font-bold text-[#007f79] transition hover:text-[#005d58]">
+            Browse all homes <ArrowRight size={17} />
+          </Link>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {listings.slice(0, 3).map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+        </div>
+      </section>
+
+      <section id="popular-areas" className="bg-[#f0f6f5] py-14 lg:py-16">
+        <div className="mx-auto max-w-7xl px-5 lg:px-8">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[.15em] text-[#008f83]">Explore by location</p>
+              <h2 className="mt-1 text-2xl font-black tracking-tight text-[#183638] sm:text-3xl">Find a neighborhood that fits</h2>
+            </div>
+            <p className="max-w-md text-sm leading-6 text-[#627574]">Browse available rentals in popular neighborhoods and coastal communities.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {neighborhoods.map(({ name, image, description }) => (
+              <Link key={name} to={`/listings?area=${encodeURIComponent(name)}`} className="group relative isolate aspect-[4/3] overflow-hidden rounded-xl bg-[#183638] shadow-sm">
+                <img src={image} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#10282b]/90 via-[#10282b]/20 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+                  <span className="block text-lg font-bold">{name}</span>
+                  <span className="mt-1 block text-xs text-white/80">{description}</span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#9ce7dc]">Browse homes <ArrowRight size={14} /></span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-16">
+        <div className="mx-auto mb-9 max-w-2xl text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[.15em] text-[#008f83]">Simple and transparent</p>
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-[#183638] sm:text-3xl">A smoother move, step by step</h2>
+          <p className="mt-3 text-sm leading-6 text-[#627574]">Search available homes, book securely, and confirm the handover when you are ready.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {steps.map(({ icon: StepIcon, title, detail }, index) => (
+            <article key={title} className="rounded-xl border border-[#dce7e5] bg-white p-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <span className="grid h-11 w-11 place-items-center rounded-lg bg-[#e8f5f3] text-[#007f79]"><StepIcon size={21} /></span>
+                <span className="text-3xl font-black text-[#b8dcd7]">0{index + 1}</span>
+              </div>
+              <h3 className="text-lg font-bold text-[#183638]">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#71807e]">{detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-[#e8f5f3]">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-5 px-5 py-10 sm:flex-row sm:items-center lg:px-8">
+          <div>
+            <h2 className="text-xl font-black text-[#183638] sm:text-2xl">Have a home to rent?</h2>
+            <p className="mt-1 text-sm text-[#627574]">Manage your rental property and units with Homelo.</p>
+          </div>
+          <Link to="/dashboard" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#007f79] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#006c67]">
+            List your property <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
+    </main>
   )
 }

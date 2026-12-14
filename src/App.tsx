@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
@@ -10,12 +10,20 @@ import { AuthPage } from './pages/AuthPage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LandSellerDashboard } from './pages/LandSellerDashboard'
-import { OwnerDashboard } from './pages/OwnerDashboard'
 import { NotFound } from './pages/NotFound'
 import { Preloader } from './components/Preloader'
 import { authHeaders, notifyAuthChange } from './lib/session'
+import { PropertySeekerDashboard } from './pages/PropertySeekerDashboard'
+import { PropertyOwnerDashboard } from './pages/PropertyOwnerDashboard'
+import { PropertySellerDashboard } from './pages/PropertySellerDashboard'
+import { RealEstateAgentDashboard } from './pages/RealEstateAgentDashboard'
+import { RealEstateAgencyDashboard } from './pages/RealEstateAgencyDashboard'
+import { AdministratorDashboard } from './pages/AdministratorDashboard'
+import { RoleGuard } from './components/RoleGuard'
 
 export default function App() {
+  const { pathname } = useLocation()
+  const isSeekerDashboard = pathname.replace(/\/$/, '') === '/seeker/dashboard'
   const [, setAuthVersion] = useState(0)
   const [welcomeNotice, setWelcomeNotice] = useState('')
 
@@ -64,7 +72,7 @@ export default function App() {
           {welcomeNotice}
         </div>
       )}
-      <Header />
+      {!isSeekerDashboard && <Header />}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/listings" element={<ListingsPage />} />
@@ -75,12 +83,18 @@ export default function App() {
         <Route path="/login" element={<AuthPage mode="login" />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/seller-dashboard" element={<LandSellerDashboard />} />
-        <Route path="/owner" element={<OwnerDashboard />} />
-        <Route path="/admin" element={<OwnerDashboard />} />
+        <Route path="/seeker/dashboard" element={<RoleGuard role="TENANT"><PropertySeekerDashboard /></RoleGuard>} />
+        <Route path="/owner/dashboard" element={<RoleGuard role="LANDLORD"><PropertyOwnerDashboard /></RoleGuard>} />
+        <Route path="/seller/dashboard" element={<RoleGuard role="PROPERTY_SELLER"><PropertySellerDashboard /></RoleGuard>} />
+        <Route path="/agent/dashboard" element={<RoleGuard role="REAL_ESTATE_AGENT"><RealEstateAgentDashboard /></RoleGuard>} />
+        <Route path="/agency/dashboard" element={<RoleGuard role="REAL_ESTATE_AGENCY"><RealEstateAgencyDashboard /></RoleGuard>} />
+        <Route path="/admin/dashboard" element={<RoleGuard role="ADMIN"><AdministratorDashboard /></RoleGuard>} />
+        <Route path="/seller-dashboard" element={<RoleGuard role="LAND_SELLER"><LandSellerDashboard /></RoleGuard>} />
+        <Route path="/owner" element={<Navigate to="/owner/dashboard" replace />} />
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <Footer />
+      {!isSeekerDashboard && <Footer />}
     </div>
   )
 }

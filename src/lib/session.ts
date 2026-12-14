@@ -1,8 +1,10 @@
+export type HomeloRole = 'TENANT'|'LANDLORD'|'LAND_SELLER'|'PROPERTY_SELLER'|'REAL_ESTATE_AGENT'|'REAL_ESTATE_AGENCY'|'ADMIN'
+
 export type HomeloUser = {
   id: string
   fullName: string
   email: string
-  role: 'TENANT'|'LANDLORD'|'LAND_SELLER'|'ADMIN'
+  role: HomeloRole
 }
 
 export function currentUser(): HomeloUser | null {

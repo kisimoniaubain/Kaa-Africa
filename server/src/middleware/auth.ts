@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
 
-export type UserRole = 'TENANT'|'LANDLORD'|'LAND_SELLER'|'ADMIN'
+export type UserRole = 'TENANT'|'LANDLORD'|'LAND_SELLER'|'PROPERTY_SELLER'|'REAL_ESTATE_AGENT'|'REAL_ESTATE_AGENCY'|'ADMIN'
 
 export function getJwtSecret() {
   const secret = process.env.JWT_SECRET
