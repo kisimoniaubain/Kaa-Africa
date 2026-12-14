@@ -4,6 +4,7 @@ import { BadgeCheck, MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { listings as sampleListings, type Listing } from '../data/marketplace'
 import { ListingCard } from '../components/ListingCard'
 import { StyledDropdown } from '../components/StyledDropdown'
+import { apiFetch as fetch } from '../lib/api'
 
 type ApiUnit = {
   id: string

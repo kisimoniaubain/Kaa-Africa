@@ -1,4 +1,5 @@
 import { authHeaders, currentUser } from './session'
+import { apiFetch as fetch } from './api'
 
 let cachedUserId = ''
 let cachedKeys: Set<string> | null = null

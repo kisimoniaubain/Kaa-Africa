@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { money } from '../data/marketplace'
 import { authHeaders, currentUser } from '../lib/session'
+import { apiFetch as fetch } from '../lib/api'
 
 export function LandSellerDashboard() {
   const user=currentUser()

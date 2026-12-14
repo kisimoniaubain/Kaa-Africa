@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bell, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { authHeaders, currentUser } from '../lib/session'
+import { apiFetch as fetch } from '../lib/api'
 
 type NotificationItem = {
   id: string

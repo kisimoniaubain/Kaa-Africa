@@ -25,6 +25,7 @@ import { listings, money, type Listing } from '../data/marketplace'
 import { authHeaders, currentUser, notifyAuthChange } from '../lib/session'
 import { cacheSavedPropertyKeys, updateSavedProperty } from '../lib/savedProperties'
 import { StyledDropdown } from '../components/StyledDropdown'
+import { apiFetch as fetch } from '../lib/api'
 import logo from '../assets/logo.png'
 
 type FavoriteRow = {

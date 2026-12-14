@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authHeaders } from '../lib/session'
 import { StyledDropdown } from './StyledDropdown'
+import { apiFetch as fetch } from '../lib/api'
 
 type Listing = {
   id: string

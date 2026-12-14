@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BadgeCheck, Check, MapPin, ShieldCheck } from 'lucide-react'
 import { listings, money } from '../data/marketplace'
 import { authHeaders, currentUser } from '../lib/session'
+import { apiFetch as fetch } from '../lib/api'
 
 type UnitDetails = {
   id: string

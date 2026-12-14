@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MarketplaceListingDashboard } from '../components/MarketplaceListingDashboard'
 import { authHeaders } from '../lib/session'
+import { apiFetch as fetch } from '../lib/api'
 
 type Agency = { id: string; name: string; member_role: string } | null
 

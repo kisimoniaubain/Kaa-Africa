@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { authHeaders, currentUser, notifyAuthChange, type HomeloUser } from '../lib/session'
 import { dashboardLabelForRole, dashboardPathForRole } from '../lib/dashboardRoutes'
 import { StyledDropdown } from '../components/StyledDropdown'
+import { apiFetch as fetch } from '../lib/api'
 
 type Preferences = {
   preferredArea: string

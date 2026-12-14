@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { notifyAuthChange, type HomeloRole } from '../lib/session'
 import { dashboardPathForRole } from '../lib/dashboardRoutes'
 import logo from '../assets/logo.png'
+import { apiFetch as fetch } from '../lib/api'
 
 export function AuthPage({ mode }: { mode:'login'|'register' }) {
   const [role,setRole]=useState<Exclude<HomeloRole, 'ADMIN'>>('TENANT')

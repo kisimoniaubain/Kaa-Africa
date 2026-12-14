@@ -24,6 +24,7 @@ import { AdministratorDashboard } from './pages/AdministratorDashboard'
 import { RoleGuard } from './components/RoleGuard'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { apiFetch as fetch } from './lib/api'
 
 export default function App() {
   const { pathname } = useLocation()

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { authHeaders, currentUser, type HomeloUser } from '../lib/session'
 import { StyledDropdown } from '../components/StyledDropdown'
+import { apiFetch as fetch } from '../lib/api'
 
 type ViewingRequest = {
   id: string

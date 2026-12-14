@@ -9,6 +9,20 @@ import { pool } from './db/pool.js'
 getJwtSecret()
 const app = express()
 const frontendDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist')
+const capacitorOrigins = new Set(['https://localhost', 'http://localhost'])
+
+app.use((req, res, next) => {
+  const origin = req.get('Origin')
+  if (origin && capacitorOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type')
+    res.setHeader('Vary', 'Origin')
+    if (req.method === 'OPTIONS') return res.sendStatus(204)
+  }
+  next()
+})
+
 app.use(express.json({ limit: '2mb' }))
 app.use('/api', api)
 app.use(express.static(frontendDist))

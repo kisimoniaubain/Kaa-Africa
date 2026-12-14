@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { authHeaders } from '../lib/session'
 import { OwnerDashboard } from './OwnerDashboard'
+import { apiFetch as fetch } from '../lib/api'
 
 type ReviewListing = { id: string; title: string; seller_name: string; location: string; price: string; currency: string; status: string }
 

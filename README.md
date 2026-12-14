@@ -50,3 +50,14 @@ Welcome emails are queued during registration and sent by the API when SMTP is c
 - The `npm start` command applies pending migrations before starting the service.
 
 The Node service serves the built website at `/` and the API under `/api`.
+
+## Android app
+
+The Android app uses Capacitor to package the React client and connects to the deployed API at `VITE_API_URL`.
+
+1. Set `VITE_API_URL` in `.env.production` to the public API base URL, ending in `/api`.
+2. Deploy the server changes so it allows requests from Capacitor's Android WebView origin (`https://localhost`).
+3. Run `npm run mobile:sync` to build the client and copy it into the Android project.
+4. Run `npm run mobile:open` to open the project in Android Studio, or `npm run mobile:run` with an emulator/device connected.
+
+Android Studio can generate a debug APK or a signed release bundle from the Android project. Keep the app ID in `capacitor.config.ts` stable after publishing.

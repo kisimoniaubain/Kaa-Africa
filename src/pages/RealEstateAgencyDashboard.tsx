@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authHeaders } from '../lib/session'
 import { MarketplaceListingDashboard } from '../components/MarketplaceListingDashboard'
+import { apiFetch as fetch } from '../lib/api'
 
 type Member = { id: string; full_name: string; email: string; member_role: string }
 

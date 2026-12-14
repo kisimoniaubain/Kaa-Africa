@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kaa Africa</string>
+    <string name="title_activity_main">Kaa Africa</string>
+    <string name="package_name">com.kaaafrica.app</string>
+    <string name="custom_url_scheme">com.kaaafrica.app</string>
+</resources>
