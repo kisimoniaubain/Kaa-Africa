@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { notifyAuthChange, type HomeloRole } from '../lib/session'
 import { dashboardPathForRole } from '../lib/dashboardRoutes'
 import logo from '../assets/logo.png'
@@ -9,6 +10,7 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
   const [fullName,setFullName]=useState('')
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
+  const [showPassword,setShowPassword]=useState(false)
   const [error,setError]=useState('')
   const [loading,setLoading]=useState(false)
   const navigate=useNavigate()
@@ -82,7 +84,14 @@ export function AuthPage({ mode }: { mode:'login'|'register' }) {
           ] as const).map(([value,label])=><button type="button" key={value} onClick={()=>setRole(value)} className={`rounded-xl border px-3 py-3 text-xs font-normal ${role===value?'border-[#B71C1C] bg-[#EAF0F8] text-[#B71C1C]':'border-[#D6DEEA]'}`}>{label}</button>)}</div>}
           {mode==='register' && <label className="mt-5 block text-sm font-normal">Your name<input required minLength={2} autoComplete="name" value={fullName} onChange={(event)=>setFullName(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/></label>}
           <label className="mt-5 block text-sm font-normal">Email<input required type="email" autoComplete="email" autoCapitalize="none" value={email} onChange={(event)=>setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/></label>
-          <label className="mt-4 block text-sm font-normal">Password<input required minLength={mode==='register'?10:1} autoComplete={mode==='register'?'new-password':'current-password'} type="password" value={password} onChange={(event)=>setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-[#D6DEEA] px-4 py-3"/>{mode==='register'&&<span className="mt-1 block text-xs font-normal text-[#64748B]">Use at least 10 characters. Your account is saved securely.</span>}</label>
+          <label htmlFor="account-password" className="mt-4 block text-sm font-normal">Password</label>
+          <div className="relative mt-2">
+            <input id="account-password" required minLength={mode==='register'?10:1} autoComplete={mode==='register'?'new-password':'current-password'} type={showPassword?'text':'password'} value={password} onChange={(event)=>setPassword(event.target.value)} className="w-full rounded-xl border border-[#D6DEEA] px-4 py-3 pr-12"/>
+            <button type="button" aria-label={showPassword?'Hide password':'Show password'} aria-pressed={showPassword} onClick={()=>setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-[#64748B] hover:text-[#12243F]">
+              {showPassword?<EyeOff size={18}/>:<Eye size={18}/>}
+            </button>
+          </div>
+          {mode==='register'&&<span className="mt-1 block text-xs font-normal text-[#64748B]">Use at least 10 characters. Your account is saved securely.</span>}
           {error&&<p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <button disabled={loading} className="mt-6 w-full rounded-xl bg-[#B71C1C] py-4 font-normal text-white disabled:opacity-60">{loading?'Please wait...':mode==='login'?'Log in':'Create account'}</button>
         </form>

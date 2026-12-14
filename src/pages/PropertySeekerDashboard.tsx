@@ -7,6 +7,8 @@ import {
   Bell,
   CalendarDays,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Heart,
   Home,
   Inbox,
@@ -161,6 +163,8 @@ export function PropertySeekerDashboard() {
   const [fullName, setFullName] = useState(user?.fullName ?? '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
   const [searchText, setSearchText] = useState('')
   const [alertArea, setAlertArea] = useState('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -829,12 +833,24 @@ export function PropertySeekerDashboard() {
               </div>
             </form>
             <form onSubmit={changePassword} className="mt-6 grid gap-4 border-t border-[#D6DEEA] pt-6 sm:grid-cols-3">
-              <label className="text-sm font-normal text-[#475569]">Current password
-                <input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
-              </label>
-              <label className="text-sm font-normal text-[#475569]">New password
-                <input required minLength={10} type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="mt-1.5 w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 text-[#12243F] outline-none focus:border-[#B71C1C]" />
-              </label>
+              <div>
+                <label htmlFor="current-password" className="text-sm font-normal text-[#475569]">Current password</label>
+                <div className="relative mt-1.5">
+                  <input id="current-password" required type={showCurrentPassword?'text':'password'} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 pr-11 text-[#12243F] outline-none focus:border-[#B71C1C]" />
+                  <button type="button" aria-label={showCurrentPassword?'Hide current password':'Show current password'} aria-pressed={showCurrentPassword} onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute inset-y-0 right-0 grid w-10 place-items-center text-[#64748B] hover:text-[#12243F]">
+                    {showCurrentPassword?<EyeOff size={18}/>:<Eye size={18}/>}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="new-password" className="text-sm font-normal text-[#475569]">New password</label>
+                <div className="relative mt-1.5">
+                  <input id="new-password" required minLength={10} type={showNewPassword?'text':'password'} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="w-full rounded-lg border border-[#D6DEEA] px-3 py-2.5 pr-11 text-[#12243F] outline-none focus:border-[#B71C1C]" />
+                  <button type="button" aria-label={showNewPassword?'Hide new password':'Show new password'} aria-pressed={showNewPassword} onClick={() => setShowNewPassword(!showNewPassword)} className="absolute inset-y-0 right-0 grid w-10 place-items-center text-[#64748B] hover:text-[#12243F]">
+                    {showNewPassword?<EyeOff size={18}/>:<Eye size={18}/>}
+                  </button>
+                </div>
+              </div>
               <div className="flex items-end"><button className="w-full rounded-lg border border-[#D6DEEA] px-4 py-2.5 text-sm font-normal text-[#B71C1C] hover:bg-[#F1F5F9]">Change password</button></div>
             </form>
           </section>
